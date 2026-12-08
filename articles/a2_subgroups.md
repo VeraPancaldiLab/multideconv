@@ -5,6 +5,76 @@
 library(multideconv)
 ```
 
+## **Cell type nomenclature**
+
+Every deconvolution feature is named `<method>_<signature>_<cell type>`,
+where the cell type comes from a fixed vocabulary. The subgroup
+analysis,
+[`extract_cell_type()`](https://verapancaldilab.github.io/multideconv/reference/extract_cell_type.md),
+[`aggregate_cell_groups()`](https://verapancaldilab.github.io/multideconv/reference/aggregate_cell_groups.md)
+and
+[`compute.benchmark()`](https://verapancaldilab.github.io/multideconv/reference/compute.benchmark.md)
+all rely on it to know which features estimate the same cell type.
+[`get_cell_type_nomenclature()`](https://verapancaldilab.github.io/multideconv/reference/get_cell_type_nomenclature.md)
+returns this vocabulary; names given in `cells_extra` are appended at
+its end:
+
+``` r
+
+get_cell_type_nomenclature()
+#>  [1] "B.cells"                      "B.naive.cells"               
+#>  [3] "B.memory.cells"               "Macrophages.cells"           
+#>  [5] "Macrophages.M0"               "Macrophages.M1"              
+#>  [7] "Macrophages.M2"               "Monocytes"                   
+#>  [9] "Neutrophils"                  "NK.cells"                    
+#> [11] "NK.activated"                 "NK.resting"                  
+#> [13] "NKT.cells"                    "CD4.cells"                   
+#> [15] "CD4.memory.activated"         "CD4.memory.resting"          
+#> [17] "CD4.naive"                    "CD8.cells"                   
+#> [19] "CD4.regulatory"               "CD4.non.regulatory"          
+#> [21] "T.cells.helper"               "T.cells.gamma.delta"         
+#> [23] "Dendritic.cells"              "Dendritic.activated.cells"   
+#> [25] "Dendritic.resting.cells"      "Cancer"                      
+#> [27] "Endothelial"                  "Eosinophils"                 
+#> [29] "Plasma"                       "Myocytes"                    
+#> [31] "Fibroblasts"                  "Mast.cells"                  
+#> [33] "Mast.activated.cells"         "Mast.resting.cells"          
+#> [35] "CAF"                          "Dendritic.plasmacytoid.cells"
+#> [37] "Myeloid.cells"                "Basophils"                   
+#> [39] "Epithelial"                   "Pericytes"                   
+#> [41] "Mural.cells"                  "T.cells.proliferative"       
+#> [43] "uncharacterized_cell"
+tail(get_cell_type_nomenclature(cells_extra = "Lymphocytes"), 3)
+#> [1] "T.cells.proliferative" "uncharacterized_cell"  "Lymphocytes"
+```
+
+[`compute.deconvolution()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.md)
+already names its output with this nomenclature. Deconvolution results
+computed outside multideconv (other tools or your own signatures) often
+use other names for the same cell types.
+[`standardize_celltype_colnames()`](https://verapancaldilab.github.io/multideconv/reference/standardize_celltype_colnames.md)
+renames the cell type (the part after the last `_`) to the multideconv
+nomenclature, so those results can be analysed together with the
+multideconv ones:
+
+``` r
+
+set.seed(123)
+custom = matrix(runif(15), nrow = 3,
+                dimnames = list(paste0("Sample", 1:3),
+                                c("MyMethod_MySignature_B cells", "MyMethod_MySignature_T cells CD8",
+                                  "MyMethod_MySignature_Tregs", "MyMethod_MySignature_Monocyte",
+                                  "MyMethod_MySignature_Unknown")))
+colnames(standardize_celltype_colnames(custom))
+#> [1] "MyMethod_MySignature_B.cells"        "MyMethod_MySignature_Monocytes"     
+#> [3] "MyMethod_MySignature_Unknown"        "MyMethod_MySignature_CD8.cells"     
+#> [5] "MyMethod_MySignature_CD4.regulatory"
+```
+
+Cell types that are not recognised (here `Unknown`) keep their name:
+list them in `cells_extra`, otherwise they are discarded by
+[`compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.md).
+
 ## **Cell type processing**
 
 Deconvolution analysis reduces the dimensionality and heterogeneity of
@@ -57,34 +127,27 @@ Access the reduced deconvolution matrix (samples × subgroups):
 ``` r
 
 head(deconv_subgroups[["Deconvolution matrix"]][, sample(ncol(deconv_subgroups[["Deconvolution matrix"]]), 5)])
-#>                 DeconRNASeq_CBSX.Melanoma.scRNAseq_Endothelial
-#> SAM7f0d9cc7f001                                      0.1247419
-#> SAM4305ab968b90                                      0.1847182
-#> SAMcf018fee2acd                                      0.1672997
-#> SAMcc4675f394a1                                      0.2070710
-#> SAM49f9b2e57aa5                                      0.1639431
-#> SAM2e7aa8fa0ab3                                      0.1168617
-#>                 DeconRNASeq_LM22_T.cells.helper CBSX_BPRNACanProMet_Neutrophils
-#> SAM7f0d9cc7f001                      0.00000000                    0.0034759832
-#> SAM4305ab968b90                      0.08389950                    0.0000000000
-#> SAMcf018fee2acd                      0.00000000                    0.0029090514
-#> SAMcc4675f394a1                      0.00000000                    0.0000000000
-#> SAM49f9b2e57aa5                      0.06256773                    0.0000000000
-#> SAM2e7aa8fa0ab3                      0.01772861                    0.0004672195
-#>                 DeconRNASeq_CBSX.Melanoma.scRNAseq_CD4.cells
-#> SAM7f0d9cc7f001                                   0.07161836
-#> SAM4305ab968b90                                   0.07890048
-#> SAMcf018fee2acd                                   0.07567607
-#> SAMcc4675f394a1                                   0.07173726
-#> SAM49f9b2e57aa5                                   0.07369131
-#> SAM2e7aa8fa0ab3                                   0.05237417
-#>                 CD4.cells_Subgroup.2
-#> SAM7f0d9cc7f001           0.18051700
-#> SAM4305ab968b90           0.00000000
-#> SAMcf018fee2acd           0.19511491
-#> SAMcc4675f394a1           0.06190600
-#> SAM49f9b2e57aa5           0.15741680
-#> SAM2e7aa8fa0ab3           0.07050168
+#>                 DeconRNASeq_LM22_NK.resting CAF_Subgroup.2
+#> SAM7f0d9cc7f001                 0.000000000      0.6441841
+#> SAM4305ab968b90                 0.067962353      0.8101822
+#> SAMcf018fee2acd                 0.000000000      0.6036892
+#> SAMcc4675f394a1                 0.026058312      0.8201997
+#> SAM49f9b2e57aa5                 0.004815376      0.6674839
+#> SAM2e7aa8fa0ab3                 0.027179316      0.8455423
+#>                 Mast.activated.cells_Subgroup.1 Epidish_LM22_NK.resting
+#> SAM7f0d9cc7f001                      0.02267745             0.028704844
+#> SAM4305ab968b90                      0.00000000             0.004255925
+#> SAMcf018fee2acd                      0.00000000             0.000000000
+#> SAMcc4675f394a1                      0.00000000             0.028160832
+#> SAM49f9b2e57aa5                      0.00000000             0.037073355
+#> SAM2e7aa8fa0ab3                      0.02263764             0.000000000
+#>                 CBSX_CBSX.NSCLC.PBMCs.scRNAseq_CD8.cells
+#> SAM7f0d9cc7f001                                0.0000000
+#> SAM4305ab968b90                                0.0000000
+#> SAMcf018fee2acd                                0.0000000
+#> SAMcc4675f394a1                                0.2018982
+#> SAM49f9b2e57aa5                                0.1279815
+#> SAM2e7aa8fa0ab3                                0.3302735
 ```
 
 Inspect subgroup composition (which methods/signatures were merged into
@@ -167,7 +230,7 @@ If not specified, they will be discarded automatically.
 deconv_subgroups = compute.deconvolution.analysis(deconvolution = deconv_pseudo,
                                                   corr = 0.7,
                                                   return = TRUE,
-                                                  cells_extra = c("Mural.cells", "Myeloid.cells"),
+                                                  cells_extra = c("Mesenchymal", "Lymphocytes"),
                                                   file_name = "Tutorial")
 ```
 
@@ -213,7 +276,7 @@ m2_subgroups = extract_cell_type(deconv_subgroups, cell_type = "Macrophages.M2",
 ```
 
 ![Bar plot of the mean estimate of each M2 macrophage feature across
-samples](a2_subgroups_files/figure-html/unnamed-chunk-8-1.png)
+samples](a2_subgroups_files/figure-html/unnamed-chunk-10-1.png)
 
 ``` r
 
@@ -352,7 +415,7 @@ m2_pathways = compute_profile_pathways(m2_profiles,
 
 ![Bar plots of the PROGENy pathway ULM scores of the expression profiles
 of two M2 macrophage
-subgroups](a2_subgroups_files/figure-html/unnamed-chunk-11-1.png)
+subgroups](a2_subgroups_files/figure-html/unnamed-chunk-13-1.png)
 
 ``` r
 
