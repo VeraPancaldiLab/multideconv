@@ -5,6 +5,24 @@
 ### New features
 
 - New
+  [`compute_expression_profiles()`](https://verapancaldilab.github.io/multideconv/reference/compute_expression_profiles.md):
+  estimates the expression profile (genes x features) of each
+  deconvolution feature from the bulk expression and the estimated
+  proportions, by non-negative least squares within each
+  method-signature combination (one profile per cell type for the whole
+  cohort). With the output of
+  [`compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.md),
+  each subgroup gets the gene-wise median of its members’ profiles.
+  Needs the `nnls` package (Suggests).
+- New
+  [`extract_cell_type()`](https://verapancaldilab.github.io/multideconv/reference/extract_cell_type.md):
+  returns the features of one cell type (multideconv nomenclature) from
+  a raw or subgrouped deconvolution matrix, or from the output of
+  [`compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.md).
+  The cell type is matched exactly (`B.cells` does not return
+  `B.naive.cells`). With `plot = TRUE` it draws a bar plot with the mean
+  of each feature across samples.
+- New
   [`aggregate_cell_groups()`](https://verapancaldilab.github.io/multideconv/reference/aggregate_cell_groups.md):
   sums cell types into user-defined groups (e.g. Myeloid cells =
   macrophages + monocytes + dendritic cells) within each

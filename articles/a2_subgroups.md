@@ -171,6 +171,194 @@ deconv_subgroups = compute.deconvolution.analysis(deconvolution = deconv_pseudo,
                                                   file_name = "Tutorial")
 ```
 
+## **Extracting the features of a cell type**
+
+To look at one cell type,
+[`extract_cell_type()`](https://verapancaldilab.github.io/multideconv/reference/extract_cell_type.md)
+returns only its features, using the multideconv nomenclature
+([`get_cell_type_nomenclature()`](https://verapancaldilab.github.io/multideconv/reference/get_cell_type_nomenclature.md)).
+It works on the raw deconvolution (features
+`<method>_<signature>_<cell type>`) and on the subgrouped one (subgroups
+`<cell type>_Subgroup.<i>`, plus the features of that cell type that did
+not join any subgroup). The cell type is matched exactly: `"B.cells"`
+does not return `B.naive.cells` or `B.memory.cells`.
+
+On the raw deconvolution, it returns every method-signature estimate of
+the cell type:
+
+``` r
+
+m2_raw = extract_cell_type(deconv_bulk, cell_type = "Macrophages.M2")
+dim(m2_raw)
+#> [1] 192  25
+head(colnames(m2_raw))
+#> [1] "CBSX_BPRNACan_Macrophages.M2"        
+#> [2] "CBSX_BPRNACan3DProMet_Macrophages.M2"
+#> [3] "CBSX_BPRNACanProMet_Macrophages.M2"  
+#> [4] "CBSX_CCLE.TIL10_Macrophages.M2"      
+#> [5] "CBSX_LM22_Macrophages.M2"            
+#> [6] "CBSX_TIL10_Macrophages.M2"
+```
+
+On the output of
+[`compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.md)
+(or its “Deconvolution matrix”), it returns the subgroups first, then
+the features that remained alone. With `plot = TRUE`, it draws one bar
+per feature with its mean across samples (± standard error); add
+`file_name` to save the plot in `Results/`:
+
+``` r
+
+m2_subgroups = extract_cell_type(deconv_subgroups, cell_type = "Macrophages.M2", plot = TRUE)
+```
+
+![Bar plot of the mean estimate of each M2 macrophage feature across
+samples](a2_subgroups_files/figure-html/unnamed-chunk-8-1.png)
+
+``` r
+
+colnames(m2_subgroups)
+#>  [1] "Macrophages.M2_Subgroup.1"           
+#>  [2] "Macrophages.M2_Subgroup.2"           
+#>  [3] "Macrophages.M2_Subgroup.3"           
+#>  [4] "Macrophages.M2_Subgroup.4"           
+#>  [5] "Macrophages.M2_Subgroup.5"           
+#>  [6] "Macrophages.M2_Subgroup.6"           
+#>  [7] "CBSX_BPRNACan3DProMet_Macrophages.M2"
+#>  [8] "CBSX_CCLE.TIL10_Macrophages.M2"      
+#>  [9] "CBSX_TIL10_Macrophages.M2"           
+#> [10] "DeconRNASeq_LM22_Macrophages.M2"     
+#> [11] "Quantiseq_Macrophages.M2"
+```
+
+The output is a data frame with the same samples (rows) as the input, so
+it can be used directly in other analyses. Cell types that are not in
+the nomenclature (custom signatures, or groups made with
+[`aggregate_cell_groups()`](https://verapancaldilab.github.io/multideconv/reference/aggregate_cell_groups.md))
+are given in `cells_extra`, as in
+[`compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.md).
+
+## **Expression profiles of the deconvolution features**
+
+Deconvolution estimates how much of each cell type a sample contains.
+[`compute_expression_profiles()`](https://verapancaldilab.github.io/multideconv/reference/compute_expression_profiles.md)
+goes one step further and estimates which genes each cell type
+expresses, from the bulk expression and the estimated proportions.
+
+Bulk expression is modelled as a mixture of cell types: across samples,
+the expression of a gene is the sum of the proportions times the
+expression of the gene in each cell type. Within each method-signature
+combination (e.g. all `CBSX_LM22_*` features), the function regresses
+the bulk expression of each gene on the proportions with non-negative
+least squares, which gives the expression of the gene in each cell type.
+The fit uses all the samples together, so there is **one profile per
+cell type for the whole cohort**, not one per sample.
+
+Inputs:
+
+- **expression**: bulk expression, genes as rows and samples as columns,
+  on a **linear scale** (e.g. TPM, not log-transformed).
+- **deconvolution**: the raw deconvolution of the same samples (matched
+  by sample name).
+- **subgroups** (optional): the output of
+  [`compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.md).
+  Each subgroup gets the gene-wise median of the profiles of its
+  members, as its abundance is the median of their estimates; features
+  that joined no subgroup keep their own profile.
+
+Each method-signature combination needs more samples than cell types
+(e.g. more than 22 for LM22); otherwise the function warns that the
+profiles are not unique. Here we use the 30 samples of `raw_counts`
+(Mariathasan et al.), normalised to TPM:
+
+``` r
+
+tpm = ADImpute::NormalizeTPM(multideconv::raw_counts, log = FALSE)
+deconv_tpm = deconv_bulk[colnames(tpm), ]
+
+# One profile per raw method-signature feature
+profiles = compute_expression_profiles(tpm, deconv_tpm)
+#> Expression profiles: 30 samples, 12675 genes, 37 method-signature combinations
+dim(profiles) # genes x features of deconv_tpm
+#> [1] 12675   399
+
+# One profile per feature of the subgrouped matrix
+profiles_subgroups = compute_expression_profiles(tpm, deconv_tpm, subgroups = deconv_subgroups)
+#> Expression profiles: 30 samples, 12675 genes, 37 method-signature combinations
+dim(profiles_subgroups) # genes x features of deconv_subgroups[["Deconvolution matrix"]]
+#> [1] 12675   191
+```
+
+The output is a matrix with genes as rows and deconvolution features as
+columns, so
+[`extract_cell_type()`](https://verapancaldilab.github.io/multideconv/reference/extract_cell_type.md)
+selects the profiles of one cell type:
+
+``` r
+
+m2_profiles = extract_cell_type(profiles_subgroups, cell_type = "Macrophages.M2")
+round(head(m2_profiles[, 1:4]), 1)
+#>         Macrophages.M2_Subgroup.1 Macrophages.M2_Subgroup.2
+#> A1BG                          0.0                       0.0
+#> NAT2                          0.0                       0.0
+#> ADA                         921.2                      68.2
+#> CDH2                          0.0                       0.0
+#> AKT3                        864.3                       0.0
+#> GAGE12F                       0.0                       0.0
+#>         Macrophages.M2_Subgroup.3 Macrophages.M2_Subgroup.4
+#> A1BG                            0                       0.0
+#> NAT2                            0                       0.0
+#> ADA                             0                       0.0
+#> CDH2                            0                       0.0
+#> AKT3                            0                     447.5
+#> GAGE12F                         0                       0.0
+```
+
+**NOTE:** the whole bulk expression is explained by the cell types of
+each signature. For signatures without tumour or stromal cell types
+(e.g. LM22), expression coming from those cells is assigned to the cell
+types the signature has. Interpret the profiles of such signatures with
+this in mind.
+
+### Pathway activities of an expression profile
+
+An expression profile can be scored like any expression sample. Here we
+estimate the activity of the 14 PROGENy pathways ([Schubert et al.
+2018](#ref-schubert2018progeny)) in the profile of one M2 macrophage
+subgroup with the univariate linear model (ULM) of
+[decoupleR](https://saezlab.github.io/decoupleR/) ([Badia-i-Mompel et
+al. 2022](#ref-badia2022decoupler)). For each pathway, ULM regresses the
+profile (log2(TPM + 1)) on the weights of the pathway’s responsive
+genes; the score is the t-value of the slope (\> 0: the profile is
+higher in the genes that go up with the pathway).
+
+``` r
+
+library(ggplot2)
+# install.packages("BiocManager"); BiocManager::install("decoupleR") # if needed
+
+# PROGENy network: 500 responsive genes per pathway with their weights
+progeny = read.csv("Results/Pathways_collection_PROGENy.csv", row.names = 1)
+
+# One profile (a gene x 1 matrix), log-transformed as for any expression data
+profile = log2(profiles_subgroups[, "Macrophages.M2_Subgroup.2", drop = FALSE] + 1)
+
+pathway_scores = decoupleR::run_ulm(mat = profile, network = progeny, .source = "source", .target = "target",
+                                    .mor = "weight", minsize = 5)
+
+ggplot(pathway_scores, aes(x = score, y = reorder(source, score), fill = score > 0)) +
+  geom_col(width = 0.7) +
+  geom_text(aes(label = ifelse(p_value < 0.05, "*", ""), hjust = ifelse(score > 0, -0.3, 1.3)), size = 5, vjust = 0.75) +
+  scale_fill_manual(values = c("TRUE" = "#A63446", "FALSE" = "#0C6291"), guide = "none") +
+  labs(x = "ULM score (t-value)", y = NULL, title = "PROGENy pathways: Macrophages.M2_Subgroup.2",
+       subtitle = "* p < 0.05") +
+  theme_classic()
+```
+
+![Bar plot of the PROGENy pathway ULM scores of the expression profile
+of
+Macrophages.M2_Subgroup.2](a2_subgroups_files/figure-html/unnamed-chunk-11-1.png)
+
 ## **Aggregating cell types into groups**
 
 Signatures do not describe cell types with the same level of detail: one
@@ -464,3 +652,13 @@ deconv_subgroups = compute.deconvolution.analysis(deconvolution = deconv_1,
 deconv_subgroups_replicate = replicate_deconvolution_subgroups(deconv_subgroups,
                                                                deconv_2)
 ```
+
+Badia-i-Mompel, Pau, Jesús Vélez Santiago, Jana Braunger, et al. 2022.
+“decoupleR: Ensemble of Computational Methods to Infer Biological
+Activities from Omics Data.” *Bioinformatics Advances* 2 (1): vbac016.
+<https://doi.org/10.1093/bioadv/vbac016>.
+
+Schubert, Michael, Bertram Klinger, Martina Klünemann, et al. 2018.
+“Perturbation-Response Genes Reveal Signaling Footprints in Cancer Gene
+Expression.” *Nature Communications* 9 (1): 20.
+<https://doi.org/10.1038/s41467-017-02391-6>.

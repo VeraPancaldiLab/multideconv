@@ -31,6 +31,7 @@
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/computeMOMF.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/computeMOMF_parallel.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/computeQuantiseq.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/multideconv/reference/compute_expression_profiles.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/compute_methods_variable_signature.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/compute_sc_deconvolution_methods.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/compute_subgroups.html</loc></url>
@@ -41,6 +42,7 @@
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/deconv_bulk.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/deconvolution.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/ensure_results_dir.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/multideconv/reference/extract_cell_type.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/get_cell_type_nomenclature.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/index.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/metacells_data.html</loc></url>

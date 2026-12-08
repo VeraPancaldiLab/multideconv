@@ -362,6 +362,10 @@ Public user-facing functions
   : Compute cell type processing
 - [`aggregate_cell_groups()`](https://verapancaldilab.github.io/multideconv/reference/aggregate_cell_groups.md)
   : Aggregate cell types into groups
+- [`extract_cell_type()`](https://verapancaldilab.github.io/multideconv/reference/extract_cell_type.md)
+  : Extract the features of a cell type
+- [`compute_expression_profiles()`](https://verapancaldilab.github.io/multideconv/reference/compute_expression_profiles.md)
+  : Estimate the expression profile of each deconvolution feature
 - [`replicate_deconvolution_subgroups()`](https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.md)
   : Replicate deconvolution subgroups in a new dataset
 - [`compute.subgroup.pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute.subgroup.pathways.md)

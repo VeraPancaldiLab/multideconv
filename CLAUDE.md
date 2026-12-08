@@ -50,8 +50,9 @@ shiny::runApp('inst/shiny', host='127.0.0.1', port=3838)
   function must be added there (sections: Main, Benchmarking, Single
   cell functions, Helpers = exported helpers, Internal = not exported,
   Package Data) or marked `@keywords internal`.
-- Exported functions (12): `compute.deconvolution`,
+- Exported functions (14): `compute.deconvolution`,
   `compute.deconvolution.analysis`, `aggregate_cell_groups`,
+  `extract_cell_type`, `compute_expression_profiles`,
   `replicate_deconvolution_subgroups`, `compute.benchmark`,
   `compute.subgroup.pathways`, `prepare_multideconv_folds`,
   `create_metacells`, `create_sc_pseudobulk`, `create_sc_signatures`,
@@ -386,6 +387,61 @@ output is used like any deconvolution matrix: new group names go in
 `cells_extra` of the analysis/benchmark/folds, and a new cohort must be
 aggregated with the same groups before
 [`replicate_deconvolution_subgroups()`](https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.md).
+
+### Extracting a cell type
+
+`extract_cell_type(deconvolution, cell_type, cells_extra = NULL, plot = FALSE, file_name = NULL, width = 8, height = 6)`
+returns the columns of **one** cell type from a raw deconvolution
+matrix, a subgrouped one, or the whole output list of
+[`compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.md)
+(uses “Deconvolution matrix”). Unlike
+[`compute.cell.types()`](https://verapancaldilab.github.io/multideconv/reference/compute.cell.types.md),
+matching is **exact**: a raw feature must end in `_<cell type>`, a
+subgroup must be `<cell type>_Subgroup.<i>`, so `B.cells` does not
+return `B.naive.cells`, and `uncharacterized_cell` (which contains `_`)
+works. The cell type must be in
+`get_cell_type_nomenclature(cells_extra)`
+([`stop()`](https://rdrr.io/r/base/stop.html) otherwise); no features
+found gives a warning and a 0-column data frame. Columns: subgroups by
+number (`Subgroup.2` before `Subgroup.12`), then single method-signature
+features by name. `plot = TRUE` prints a vertical bar plot (one bar per
+feature, x labels at 90 degrees so long names are not cut, mean +/- SE
+across samples, one colour, cell type as title; no colouring by feature
+type and no grouping by a trait, by user decision), saves
+`Results/Cell_type_features_<file_name>.pdf` only if `file_name` is
+given, and stores the ggplot in `attr(result, "plot")`; the return value
+is always the data frame.
+
+### Expression profiles
+
+`compute_expression_profiles(expression, deconvolution, subgroups = NULL, cells_extra = NULL, verbose = TRUE)`
+returns a **genes x features** matrix: the expression of each gene in
+each deconvolution feature (adapted from CellTBool’s
+`estimate_expression_profiles_subgroups()`, without its
+two-group/permutation part, by user decision). Features are grouped into
+method-signature combinations by stripping a vocabulary cell type from
+the end of the name (else the last `_` field), so two-part names such as
+`Quantiseq_Macrophages.M2` work. Within each combination, each gene’s
+bulk expression across samples is regressed on the combination’s
+proportions with
+[`nnls::nnls()`](https://rdrr.io/pkg/nnls/man/nnls.html) (one profile
+per cell type for the whole cohort, not per sample; genes never
+expressed get 0; samples with NA proportions are dropped for that
+combination). With `subgroups`, output columns = the subgroups
+“Deconvolution matrix” columns: subgroup = gene-wise
+[`matrixStats::rowMedians()`](https://rdrr.io/pkg/matrixStats/man/rowMedians.html)
+of its members’ profiles (members that are earlier subgroups are
+expanded), ungrouped features keep their own; members missing from
+`deconvolution` are a [`stop()`](https://rdrr.io/r/base/stop.html).
+Checks: samples matched by name
+([`stop()`](https://rdrr.io/r/base/stop.html) if \< 2 in common),
+negative expression is a [`stop()`](https://rdrr.io/r/base/stop.html),
+max \< 50 warns (looks log-transformed), a combination with samples \<=
+cell types warns (non-unique fit). `nnls` is in Suggests (checked with
+[`requireNamespace()`](https://rdrr.io/r/base/ns-load.html)). ~15 s for
+12,675 genes x 30 samples x 37 combinations. Its output has features as
+columns, so `extract_cell_type(profiles, "<cell type>")` selects one
+cell type’s profiles.
 
 ### Custom Signatures
 
