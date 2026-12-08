@@ -50,6 +50,7 @@ Remotes:
     omnideconv/MOMF,
     BisqueRNA=cozygene/bisque,
     bioc/DeconRNASeq,
+    saezlab/decoupleR,
     Deriv=url::https://cran.r-project.org/src/contrib/Archive/Deriv/Deriv_4.2.0.tar.gz
 Suggests:
     testthat (>= 3.0.0),
