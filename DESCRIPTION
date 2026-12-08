@@ -67,6 +67,7 @@ Suggests:
     nnls,
     ComplexHeatmap,
     decoupleR,
+    OmnipathR,
     BisqueRNA,
     DeconRNASeq,
     DWLS (>= 0.4),

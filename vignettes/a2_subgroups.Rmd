@@ -137,7 +137,7 @@ An expression profile can be scored like any expression sample. `compute_profile
 Without `network`, the function downloads the human PROGENy network with `decoupleR::get_progeny()` (it needs the OmnipathR package and an internet connection). Here we give it a local copy of the PROGENy network (500 responsive genes per pathway with their weights), and score two M2 macrophage subgroups:
 
 ```{r, message=FALSE, fig.width=8, fig.height=4, fig.alt="Bar plots of the PROGENy pathway ULM scores of the expression profiles of two M2 macrophage subgroups"}
-# install.packages("BiocManager"); BiocManager::install("decoupleR") # if needed
+# remotes::install_github("saezlab/decoupleR") # if needed (no longer in Bioconductor)
 progeny = read.csv("Results/Pathways_collection_PROGENy.csv", row.names = 1)
 
 m2_pathways = compute_profile_pathways(m2_profiles,

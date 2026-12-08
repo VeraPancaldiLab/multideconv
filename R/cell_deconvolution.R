@@ -1022,12 +1022,14 @@ compute_expression_profiles = function(expression, deconvolution, subgroups = NU
 #'
 #' # PROGENy activities of two M2 macrophage subgroups (network downloaded with decoupleR::get_progeny())
 #' m2 = extract_cell_type(profiles, "Macrophages.M2")
-#' pathways = compute_profile_pathways(m2, features = colnames(m2)[1:2])
+#' if (requireNamespace("decoupleR", quietly = TRUE) && requireNamespace("OmnipathR", quietly = TRUE)) {
+#'   pathways = compute_profile_pathways(m2, features = colnames(m2)[1:2])
+#' }
 #' }
 compute_profile_pathways = function(profiles, features = NULL, network = NULL, source = "source", target = "target",
                                     weight = "weight", minsize = 5, log = TRUE, pval = 0.05, plot = TRUE,
                                     file_name = NULL, width = 8, height = 5){
-  if(!requireNamespace("decoupleR", quietly = TRUE)) stop("compute_profile_pathways() needs the decoupleR package: BiocManager::install('decoupleR')")
+  if(!requireNamespace("decoupleR", quietly = TRUE)) stop("compute_profile_pathways() needs the decoupleR package: remotes::install_github('saezlab/decoupleR')")
 
   profiles = as.matrix(profiles)
   if(is.null(features)) features = colnames(profiles)
@@ -1046,7 +1048,10 @@ compute_profile_pathways = function(profiles, features = NULL, network = NULL, s
     mat = mat[, features, drop = FALSE]
   }
 
-  if(is.null(network)) network = decoupleR::get_progeny(organism = "human", top = 500)
+  if(is.null(network)){
+    if(!requireNamespace("OmnipathR", quietly = TRUE)) stop("Downloading the PROGENy network needs the OmnipathR package: BiocManager::install('OmnipathR'), or give the network in `network`")
+    network = decoupleR::get_progeny(organism = "human", top = 500)
+  }
   network = as.data.frame(network)
   missing_cols = setdiff(c(source, target, weight), colnames(network))
   if(length(missing_cols) > 0) stop("Columns not in network: ", paste(missing_cols, collapse = ", "))
