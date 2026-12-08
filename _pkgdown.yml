@@ -46,9 +46,14 @@ reference:
   - aggregate_cell_groups
   - extract_cell_type
   - compute_expression_profiles
+  - compute_profile_pathways
   - replicate_deconvolution_subgroups
-  - compute.subgroup.pathways
   - prepare_multideconv_folds
+- title: Deprecated
+  desc: >
+    Functions kept for backwards compatibility, to be removed in a future version
+  contents:
+  - compute.subgroup.pathways
 - title: Benchmarking
   desc: >
     Public benchmarking workflow

@@ -2,7 +2,7 @@
 % Please edit documentation in R/cell_deconvolution.R
 \name{compute.subgroup.pathways}
 \alias{compute.subgroup.pathways}
-\title{Relate Deconvolution Subgroups to Pathway Activities}
+\title{Relate Deconvolution Subgroups to Pathway Activities (deprecated)}
 \usage{
 compute.subgroup.pathways(
   subgroups,
@@ -38,6 +38,12 @@ Invisibly, a list with one element per cell type, each holding \code{correlation
 (subgroups as rows, pathways as columns). One PDF heatmap per cell type is also saved in \verb{Results/}.
 }
 \description{
+\strong{Deprecated:} use \code{\link[=compute_expression_profiles]{compute_expression_profiles()}} and \code{\link[=compute_profile_pathways]{compute_profile_pathways()}} instead, which score the
+pathway activities of the expression profile of each subgroup rather than correlating its abundance with bulk
+pathway activities. This function still works but gives a deprecation warning and will be removed in a future
+version.
+}
+\details{
 Correlates deconvolution subgroup profiles with a pre-computed pathway
 activity matrix, saves one heatmap per cell type to \verb{Results/} and returns
 the correlations and p-values.

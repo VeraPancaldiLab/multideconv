@@ -168,3 +168,39 @@ test_that("compute_expression_profiles recovers known profiles and takes subgrou
   sg_bad <- sg; sg_bad[["Deconvolution subgroups composition"]]$B.cells$B.cells_Subgroup.1 <- "X_Y_B.cells"
   expect_error(compute_expression_profiles(bulk, deconv, subgroups = sg_bad, verbose = FALSE), "not in deconvolution")
 })
+
+test_that("compute_profile_pathways scores the pathways of each profile", {
+  skip_if_not_installed("decoupleR")
+  set.seed(1)
+  genes <- paste0("G", 1:200)
+  network <- data.frame(source = rep(c("Up", "Other"), each = 30), target = genes[1:60], weight = 1)
+  profiles <- matrix(rexp(200 * 2, 1 / 10), 200, 2, dimnames = list(genes, c("A", "B")))
+  profiles[1:30, "A"] <- profiles[1:30, "A"] + 1000 # pathway "Up" high in profile A only
+  res <- compute_profile_pathways(profiles, network = network, plot = FALSE)
+  expect_equal(colnames(res), c("Feature", "Pathway", "Score", "p_value", "p_adj"))
+  expect_equal(nrow(res), 4)
+  up_a <- res[res$Feature == "A" & res$Pathway == "Up", ]
+  expect_gt(up_a$Score, 0)
+  expect_lt(up_a$p_adj, 0.05)
+  expect_gt(res$p_adj[res$Feature == "B" & res$Pathway == "Up"], 0.05)
+  expect_true(all(res$p_adj >= res$p_value))
+
+  # one feature, plot saved, custom column names
+  net2 <- setNames(network, c("pathway", "gene", "w"))
+  res_a <- compute_profile_pathways(profiles, features = "A", network = net2, source = "pathway", target = "gene",
+                                    weight = "w", file_name = "test")
+  expect_equal(unique(res_a$Feature), "A")
+  expect_s3_class(attr(res_a, "plot"), "ggplot")
+  expect_true(file.exists("Results/Profile_pathways_test.pdf"))
+
+  expect_error(compute_profile_pathways(profiles, features = "C", network = network), "not in the columns")
+  expect_error(compute_profile_pathways(profiles - 50, network = network), "negative")
+  expect_error(compute_profile_pathways(profiles, network = net2), "Columns not in network")
+  profiles_const <- cbind(profiles, C = 1)
+  expect_warning(compute_profile_pathways(profiles_const, network = network, plot = FALSE), "same value")
+})
+
+test_that("compute.subgroup.pathways is deprecated", {
+  w <- capture_warnings(try(compute.subgroup.pathways(list()), silent = TRUE))
+  expect_true(any(grepl("deprecated", w)))
+})

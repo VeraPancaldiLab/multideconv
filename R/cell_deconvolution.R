@@ -971,6 +971,126 @@ compute_expression_profiles = function(expression, deconvolution, subgroups = NU
   return(result)
 }
 
+#' Pathway activities of expression profiles
+#'
+#' Scores pathway activities in expression profiles, such as those of [compute_expression_profiles()], with the
+#' univariate linear model (ULM) of decoupleR, by default with the PROGENy pathways, and plots them.
+#'
+#' @details
+#' Each profile is scored as one expression sample: for each pathway, ULM regresses the profile on the weights of
+#' the pathway's responsive genes (genes outside the pathway weigh 0), and the score is the t-value of the slope
+#' (> 0: the profile is higher in the genes that go up with the pathway). P-values are adjusted with
+#' Benjamini-Hochberg across the pathways of each profile. Profiles are log2(x + 1)-transformed first (`log = TRUE`),
+#' as expression-based scores are computed on log-transformed expression.
+#'
+#' This function replaces [compute.subgroup.pathways()]: instead of correlating the abundance of each feature
+#' across samples with bulk pathway activities, it scores the expression profile of the feature itself.
+#'
+#' @param profiles Matrix with genes as rows and profiles as columns, on a linear scale (e.g. the output of
+#'   [compute_expression_profiles()], or of [extract_cell_type()] on it).
+#' @param features Optional character vector with the columns of `profiles` to score. Default: all columns.
+#' @param network Data frame with the pathway network: one row per pathway-gene pair, with the pathway, the gene
+#'   and the weight of the gene (columns named in `source`, `target` and `weight`). If `NULL` (default), the human
+#'   PROGENy network with the top 500 genes per pathway is downloaded with `decoupleR::get_progeny()` (needs the
+#'   OmnipathR package and an internet connection).
+#' @param source,target,weight Names of the pathway, gene and weight columns of `network`.
+#' @param minsize Minimum number of genes of a pathway present in the profiles for the pathway to be scored.
+#' @param log Boolean value to whether log2(x + 1)-transform the profiles before scoring (set `FALSE` if they are
+#'   already log-transformed).
+#' @param pval Adjusted p-value threshold used to mark the pathways in the plot.
+#' @param plot Boolean value to whether draw a bar plot of the scores, one panel per profile (pathways ordered by
+#'   their mean score; * adjusted p-value < `pval`).
+#' @param file_name A string; if given (and `plot = TRUE`), the plot is saved as
+#'   `Results/Profile_pathways_<file_name>.pdf`.
+#' @param width,height Plot width and height in inches, used when the plot is saved.
+#'
+#' @return A data frame with one row per profile and pathway: `Feature`, `Pathway`, `Score` (ULM t-value),
+#'   `p_value` and `p_adj` (Benjamini-Hochberg within each profile). With `plot = TRUE` the ggplot object is printed
+#'   and kept in the attribute `"plot"` (`attr(result, "plot")`).
+#'
+#' @export
+#'
+#' @examples
+#' \donttest{
+#' data("raw_counts")
+#' data("deconv_bulk")
+#'
+#' tpm = ADImpute::NormalizeTPM(raw_counts, log = FALSE)
+#' deconv = deconv_bulk[colnames(tpm), ]
+#' subgroups = compute.deconvolution.analysis(deconv, corr = 0.7)
+#' profiles = compute_expression_profiles(tpm, deconv, subgroups = subgroups)
+#'
+#' # PROGENy activities of two M2 macrophage subgroups (network downloaded with decoupleR::get_progeny())
+#' m2 = extract_cell_type(profiles, "Macrophages.M2")
+#' pathways = compute_profile_pathways(m2, features = colnames(m2)[1:2])
+#' }
+compute_profile_pathways = function(profiles, features = NULL, network = NULL, source = "source", target = "target",
+                                    weight = "weight", minsize = 5, log = TRUE, pval = 0.05, plot = TRUE,
+                                    file_name = NULL, width = 8, height = 5){
+  if(!requireNamespace("decoupleR", quietly = TRUE)) stop("compute_profile_pathways() needs the decoupleR package: BiocManager::install('decoupleR')")
+
+  profiles = as.matrix(profiles)
+  if(is.null(features)) features = colnames(profiles)
+  unknown = setdiff(features, colnames(profiles))
+  if(length(unknown) > 0) stop("features not in the columns of profiles: ", paste(unknown, collapse = ", "))
+  mat = profiles[, features, drop = FALSE]
+  if(log){
+    if(any(mat < 0, na.rm = TRUE)) stop("profiles have negative values: use log = FALSE if they are already log-transformed")
+    mat = log2(mat + 1)
+  }
+  constant = features[apply(mat, 2, function(x) stats::sd(x, na.rm = TRUE) == 0)]
+  if(length(constant) > 0){
+    warning("Profiles with the same value for every gene are not scored: ", paste(constant, collapse = ", "), call. = FALSE)
+    features = setdiff(features, constant)
+    if(length(features) == 0) stop("No profile to score")
+    mat = mat[, features, drop = FALSE]
+  }
+
+  if(is.null(network)) network = decoupleR::get_progeny(organism = "human", top = 500)
+  network = as.data.frame(network)
+  missing_cols = setdiff(c(source, target, weight), colnames(network))
+  if(length(missing_cols) > 0) stop("Columns not in network: ", paste(missing_cols, collapse = ", "))
+
+  # Standard column names, passed literally to decoupleR (variables give tidyselect deprecation warnings)
+  network = data.frame(source = network[[source]], target = network[[target]], mor = network[[weight]])
+  scores = decoupleR::run_ulm(mat = mat, network = network, .source = "source", .target = "target", .mor = "mor",
+                              minsize = minsize)
+  result = data.frame(Feature = scores$condition, Pathway = scores$source, Score = scores$score,
+                      p_value = scores$p_value)
+  result$p_adj = stats::ave(result$p_value, result$Feature, FUN = function(p) stats::p.adjust(p, method = "BH"))
+  result = result[order(match(result$Feature, features), -result$Score), ]
+  rownames(result) = NULL
+  if(!plot) return(result)
+
+  # Same pathway order in every panel: by mean score across profiles
+  pathway_order = names(sort(tapply(result$Score, result$Pathway, mean)))
+  plot_df = result
+  plot_df$Pathway = factor(plot_df$Pathway, levels = pathway_order)
+  plot_df$Feature = factor(plot_df$Feature, levels = features)
+  plot_df$Label = ifelse(plot_df$p_adj < pval, "*", "")
+  plot_df$Hjust = ifelse(plot_df$Score > 0, -0.3, 1.3)
+
+  p = ggplot2::ggplot(plot_df, ggplot2::aes(x = .data$Score, y = .data$Pathway, fill = .data$Score > 0)) +
+    ggplot2::geom_col(width = 0.7) +
+    ggplot2::geom_vline(xintercept = 0, colour = "grey40") +
+    ggplot2::geom_text(ggplot2::aes(label = .data$Label, hjust = .data$Hjust), size = 5, vjust = 0.75) +
+    ggplot2::facet_wrap(~ Feature, nrow = 1) +
+    ggplot2::scale_fill_manual(values = c("TRUE" = "#A63446", "FALSE" = "#0C6291"), guide = "none") +
+    ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = 0.15)) +
+    ggplot2::labs(x = "ULM score (t-value)", y = NULL, subtitle = paste0("* adjusted p-value < ", pval)) +
+    ggplot2::theme_classic(base_size = 10) +
+    ggplot2::theme(strip.background = ggplot2::element_rect(fill = "grey92", colour = NA))
+  print(p)
+
+  if(!is.null(file_name)){
+    ensure_results_dir()
+    ggplot2::ggsave(paste0("Results/Profile_pathways_", file_name, ".pdf"), p, width = width, height = height)
+  }
+
+  attr(result, "plot") = p
+  return(result)
+}
+
 #' Compute cell type processing
 #'
 #' @param deconvolution Deconvolution output of compute.deconvolution() with features as columns and samples as rows
@@ -2799,7 +2919,12 @@ prepare_multideconv_folds <- function(
   invisible(processed_folds)
 }
 
-#' Relate Deconvolution Subgroups to Pathway Activities
+#' Relate Deconvolution Subgroups to Pathway Activities (deprecated)
+#'
+#' **Deprecated:** use [compute_expression_profiles()] and [compute_profile_pathways()] instead, which score the
+#' pathway activities of the expression profile of each subgroup rather than correlating its abundance with bulk
+#' pathway activities. This function still works but gives a deprecation warning and will be removed in a future
+#' version.
 #'
 #' Correlates deconvolution subgroup profiles with a pre-computed pathway
 #' activity matrix, saves one heatmap per cell type to `Results/` and returns
@@ -2832,6 +2957,8 @@ compute.subgroup.pathways <- function(subgroups,
                                       par_mar   = c(4, 25, 5, 3),
                                       pval      = 0.05,
                                       corr_type = "pearson") {
+  .Deprecated(msg = paste("compute.subgroup.pathways() is deprecated and will be removed in a future version.",
+                          "Use compute_expression_profiles() and compute_profile_pathways() instead."))
   if (!requireNamespace("WGCNA", quietly = TRUE))
     stop("Package 'WGCNA' is required for compute.subgroup.pathways()")
 
