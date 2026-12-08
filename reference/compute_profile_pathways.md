@@ -123,7 +123,15 @@ profiles = compute_expression_profiles(tpm, deconv, subgroups = subgroups)
 
 # PROGENy activities of two M2 macrophage subgroups (network downloaded with decoupleR::get_progeny())
 m2 = extract_cell_type(profiles, "Macrophages.M2")
-pathways = compute_profile_pathways(m2, features = colnames(m2)[1:2])
-#> Error in loadNamespace("OmnipathR"): there is no package called ‘OmnipathR’
+if (requireNamespace("decoupleR", quietly = TRUE) && requireNamespace("OmnipathR", quietly = TRUE)) {
+  pathways = compute_profile_pathways(m2, features = colnames(m2)[1:2])
+}
+#> Warning: 'OmnipathR::get_annotation_resources' is deprecated.
+#> Use 'annotation_resources' instead.
+#> See help("Deprecated")
+#> Warning: 'OmnipathR::import_omnipath_annotations' is deprecated.
+#> Use 'annotations' instead.
+#> See help("Deprecated")
+
 # }
 ```

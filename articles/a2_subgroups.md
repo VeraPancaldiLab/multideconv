@@ -342,7 +342,7 @@ pathway with their weights), and score two M2 macrophage subgroups:
 
 ``` r
 
-# install.packages("BiocManager"); BiocManager::install("decoupleR") # if needed
+# remotes::install_github("saezlab/decoupleR") # if needed (no longer in Bioconductor)
 progeny = read.csv("Results/Pathways_collection_PROGENy.csv", row.names = 1)
 
 m2_pathways = compute_profile_pathways(m2_profiles,

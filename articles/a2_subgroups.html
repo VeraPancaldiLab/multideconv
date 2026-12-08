@@ -380,7 +380,7 @@ OmnipathR package and an internet connection). Here we give it a local
 copy of the PROGENy network (500 responsive genes per pathway with their
 weights), and score two M2 macrophage subgroups:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># install.packages("BiocManager"); BiocManager::install("decoupleR") # if needed</span></span>
+<code class="sourceCode R"><span><span class="co"># remotes::install_github("saezlab/decoupleR") # if needed (no longer in Bioconductor)</span></span>
 <span><span class="va">progeny</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="st">"Results/Pathways_collection_PROGENy.csv"</span>, row.names <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">m2_pathways</span> <span class="op">=</span> <span class="fu"><a href="../reference/compute_profile_pathways.html">compute_profile_pathways</a></span><span class="op">(</span><span class="va">m2_profiles</span>,</span>
