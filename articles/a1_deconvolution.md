@@ -66,10 +66,8 @@ Once deconvolution is complete, pass the result to
 to reduce redundancy, group correlated features into subgroups, and
 (optionally) correct for batch/cohort effects — see the [Cell type
 subgroup
-analysis](https://verapancaldilab.github.io/multideconv/articles/a4_subgroups.md)
-article for a full walkthrough including the `batch` parameter and
-pathway characterisation with
-[`compute.subgroup.pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute.subgroup.pathways.md).
+analysis](https://verapancaldilab.github.io/multideconv/articles/a2_subgroups.md)
+article for a full walkthrough including the `batch` parameter.
 
 ## **Cell type signatures**
 

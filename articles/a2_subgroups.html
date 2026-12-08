@@ -363,37 +363,48 @@ cell types (e.g. LM22), expression coming from those cells is assigned
 to the cell types the signature has. Interpret the profiles of such
 signatures with this in mind.</p>
 <div class="section level3">
-<h3 id="pathway-activities-of-an-expression-profile">Pathway activities of an expression profile<a class="anchor" aria-label="anchor" href="#pathway-activities-of-an-expression-profile"></a>
+<h3 id="pathway-activities-of-the-expression-profiles">Pathway activities of the expression profiles<a class="anchor" aria-label="anchor" href="#pathway-activities-of-the-expression-profiles"></a>
 </h3>
-<p>An expression profile can be scored like any expression sample. Here
-we estimate the activity of the 14 PROGENy pathways <span class="citation">(<a href="#ref-schubert2018progeny">Schubert et al.
-2018</a>)</span> in the profile of one M2 macrophage subgroup with the
-univariate linear model (ULM) of <a href="https://saezlab.github.io/decoupleR/" class="external-link">decoupleR</a> <span class="citation">(<a href="#ref-badia2022decoupler">Badia-i-Mompel et
-al. 2022</a>)</span>. For each pathway, ULM regresses the profile
-(log2(TPM + 1)) on the weights of the pathway’s responsive genes; the
-score is the t-value of the slope (&gt; 0: the profile is higher in the
-genes that go up with the pathway).</p>
+<p>An expression profile can be scored like any expression sample.
+<code><a href="../reference/compute_profile_pathways.html">compute_profile_pathways()</a></code> estimates pathway activities in
+one or more profiles with the univariate linear model (ULM) of <a href="https://saezlab.github.io/decoupleR/" class="external-link">decoupleR</a> <span class="citation">(<a href="#ref-badia2022decoupler">Badia-i-Mompel et
+al. 2022</a>)</span>, by default with the 14 PROGENy pathways <span class="citation">(<a href="#ref-schubert2018progeny">Schubert et al.
+2018</a>)</span>. For each pathway, ULM regresses the profile (log2(TPM
++ 1)) on the weights of the pathway’s responsive genes; the score is the
+t-value of the slope (&gt; 0: the profile is higher in the genes that go
+up with the pathway). P-values are adjusted with Benjamini-Hochberg
+across the pathways of each profile.</p>
+<p>Without <code>network</code>, the function downloads the human
+PROGENy network with <code><a href="https://saezlab.github.io/decoupleR/reference/get_progeny.html" class="external-link">decoupleR::get_progeny()</a></code> (it needs the
+OmnipathR package and an internet connection). Here we give it a local
+copy of the PROGENy network (500 responsive genes per pathway with their
+weights), and score two M2 macrophage subgroups:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
-<span><span class="co"># install.packages("BiocManager"); BiocManager::install("decoupleR") # if needed</span></span>
-<span></span>
-<span><span class="co"># PROGENy network: 500 responsive genes per pathway with their weights</span></span>
+<code class="sourceCode R"><span><span class="co"># install.packages("BiocManager"); BiocManager::install("decoupleR") # if needed</span></span>
 <span><span class="va">progeny</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="st">"Results/Pathways_collection_PROGENy.csv"</span>, row.names <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># One profile (a gene x 1 matrix), log-transformed as for any expression data</span></span>
-<span><span class="va">profile</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log2</a></span><span class="op">(</span><span class="va">profiles_subgroups</span><span class="op">[</span>, <span class="st">"Macrophages.M2_Subgroup.2"</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">pathway_scores</span> <span class="op">=</span> <span class="fu">decoupleR</span><span class="fu">::</span><span class="fu"><a href="https://saezlab.github.io/decoupleR/reference/run_ulm.html" class="external-link">run_ulm</a></span><span class="op">(</span>mat <span class="op">=</span> <span class="va">profile</span>, network <span class="op">=</span> <span class="va">progeny</span>, .source <span class="op">=</span> <span class="st">"source"</span>, .target <span class="op">=</span> <span class="st">"target"</span>,</span>
-<span>                                    .mor <span class="op">=</span> <span class="st">"weight"</span>, minsize <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">pathway_scores</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">score</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/reorder.factor.html" class="external-link">reorder</a></span><span class="op">(</span><span class="va">source</span>, <span class="va">score</span><span class="op">)</span>, fill <span class="op">=</span> <span class="va">score</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_bar.html" class="external-link">geom_col</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_text.html" class="external-link">geom_text</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">p_value</span> <span class="op">&lt;</span> <span class="fl">0.05</span>, <span class="st">"*"</span>, <span class="st">""</span><span class="op">)</span>, hjust <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">score</span> <span class="op">&gt;</span> <span class="fl">0</span>, <span class="op">-</span><span class="fl">0.3</span>, <span class="fl">1.3</span><span class="op">)</span><span class="op">)</span>, size <span class="op">=</span> <span class="fl">5</span>, vjust <span class="op">=</span> <span class="fl">0.75</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_fill_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"TRUE"</span> <span class="op">=</span> <span class="st">"#A63446"</span>, <span class="st">"FALSE"</span> <span class="op">=</span> <span class="st">"#0C6291"</span><span class="op">)</span>, guide <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"ULM score (t-value)"</span>, y <span class="op">=</span> <span class="cn">NULL</span>, title <span class="op">=</span> <span class="st">"PROGENy pathways: Macrophages.M2_Subgroup.2"</span>,</span>
-<span>       subtitle <span class="op">=</span> <span class="st">"* p &lt; 0.05"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_classic</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="a2_subgroups_files/figure-html/unnamed-chunk-11-1.png" class="r-plt" alt="Bar plot of the PROGENy pathway ULM scores of the expression profile of Macrophages.M2_Subgroup.2" width="576"></p>
+<span><span class="va">m2_pathways</span> <span class="op">=</span> <span class="fu"><a href="../reference/compute_profile_pathways.html">compute_profile_pathways</a></span><span class="op">(</span><span class="va">m2_profiles</span>,</span>
+<span>                                       features <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Macrophages.M2_Subgroup.2"</span>, <span class="st">"Macrophages.M2_Subgroup.3"</span><span class="op">)</span>,</span>
+<span>                                       network <span class="op">=</span> <span class="va">progeny</span><span class="op">)</span></span></code></pre></div>
+<p><img src="a2_subgroups_files/figure-html/unnamed-chunk-11-1.png" class="r-plt" alt="Bar plots of the PROGENy pathway ULM scores of the expression profiles of two M2 macrophage subgroups" width="768"></p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">m2_pathways</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                     Feature  Pathway    Score      p_value        p_adj</span></span>
+<span><span class="co">#&gt; 1 Macrophages.M2_Subgroup.2 JAK-STAT 6.266060 3.822924e-10 5.352094e-09</span></span>
+<span><span class="co">#&gt; 2 Macrophages.M2_Subgroup.2     TGFb 3.295418 9.854540e-04 3.449089e-03</span></span>
+<span><span class="co">#&gt; 3 Macrophages.M2_Subgroup.2     VEGF 2.738639 6.178027e-03 1.441540e-02</span></span>
+<span><span class="co">#&gt; 4 Macrophages.M2_Subgroup.2 Androgen 2.518377 1.180193e-02 2.360386e-02</span></span>
+<span><span class="co">#&gt; 5 Macrophages.M2_Subgroup.2     TNFa 2.245543 2.475048e-02 4.331334e-02</span></span>
+<span><span class="co">#&gt; 6 Macrophages.M2_Subgroup.2     NFkB 1.605177 1.084798e-01 1.463106e-01</span></span></code></pre></div>
+<p>The output has one row per profile and pathway (<code>Score</code>,
+<code>p_value</code>, <code>p_adj</code>); the plot shows one panel per
+profile, with the pathways in the same order. Add <code>file_name</code>
+to save it in <code>Results/</code>.</p>
+<p><strong>NOTE:</strong> <code><a href="../reference/compute_profile_pathways.html">compute_profile_pathways()</a></code>
+replaces <code><a href="../reference/compute.subgroup.pathways.html">compute.subgroup.pathways()</a></code>, which is deprecated:
+instead of correlating the abundance of each subgroup across samples
+with bulk pathway activities, it scores the expression profile of the
+subgroup itself.</p>
 </div>
 </div>
 <div class="section level2">
@@ -427,7 +438,7 @@ single cell type).</li>
 </ul>
 <p>The function prints which cell types were summed in each
 combination:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">myeloid</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>Myeloid.cells <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Macrophages.cells"</span>, <span class="st">"Macrophages.M0"</span>, <span class="st">"Macrophages.M1"</span>, <span class="st">"Macrophages.M2"</span>,</span>
 <span>                                 <span class="st">"Monocytes"</span>, <span class="st">"Dendritic.cells"</span>, <span class="st">"Dendritic.activated.cells"</span>,</span>
 <span>                                 <span class="st">"Dendritic.resting.cells"</span><span class="op">)</span><span class="op">)</span></span>
@@ -493,7 +504,7 @@ nomenclature (here <code>Lymphocytes</code>) must be listed in
 group names: the ones already in the nomenclature are simply ignored.
 <code><a href="../reference/aggregate_cell_groups.html">aggregate_cell_groups()</a></code> prints this reminder after the
 summed cell types.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">groups</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>Myeloid.cells <span class="op">=</span> <span class="va">myeloid</span><span class="op">$</span><span class="va">Myeloid.cells</span>,</span>
 <span>              Lymphocytes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"B.cells"</span>, <span class="st">"B.naive.cells"</span>, <span class="st">"B.memory.cells"</span>, <span class="st">"Plasma"</span>,</span>
 <span>                              <span class="st">"CD4.cells"</span>, <span class="st">"CD4.memory.activated"</span>, <span class="st">"CD4.memory.resting"</span>, <span class="st">"CD4.naive"</span>,</span>
@@ -544,7 +555,7 @@ below), run <code><a href="../reference/aggregate_cell_groups.html">aggregate_ce
 <code>cell_groups</code> on the new deconvolution matrix first.
 Otherwise the group features do not exist in the new cohort and are
 returned as <code>NA</code> (with a warning).</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">deconv_new_groups</span> <span class="op">=</span> <span class="fu"><a href="../reference/aggregate_cell_groups.html">aggregate_cell_groups</a></span><span class="op">(</span><span class="va">deconv_new</span>, cell_groups <span class="op">=</span> <span class="va">groups</span><span class="op">)</span></span>
 <span><span class="va">deconv_new_subgroups</span> <span class="op">=</span> <span class="fu"><a href="../reference/replicate_deconvolution_subgroups.html">replicate_deconvolution_subgroups</a></span><span class="op">(</span><span class="va">deconv_subgroups_groups</span>, <span class="va">deconv_new_groups</span><span class="op">)</span></span></code></pre></div>
 <p><strong>NOTE:</strong> A group can list cell types of different
@@ -566,7 +577,7 @@ in the correlations used to build the subgroups.</p>
 <p>The <code>batch</code> vector must be a factor or character vector
 with one label per sample, in the same order as the rows of the
 deconvolution matrix.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Example: 'cohort' has one label per sample ("CohortA" / "CohortB"), in the same order as rownames(deconv_bulk)</span></span>
 <span><span class="va">cohort</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="st">"CohortA"</span>, <span class="fl">96</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="st">"CohortB"</span>, <span class="fl">96</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -589,56 +600,6 @@ differences do not inflate feature similarity.</li>
 studies, sequencing runs, or processing pipelines, as it prevents
 cohort-specific signals from being mistaken for biologically meaningful
 co-variation.</p>
-</div>
-<div class="section level2">
-<h2 id="characterizing-subgroups-with-pathway-activities">
-<strong>Characterizing subgroups with pathway
-activities</strong><a class="anchor" aria-label="anchor" href="#characterizing-subgroups-with-pathway-activities"></a>
-</h2>
-<p>Once subgroups are identified, you can interpret their biological
-meaning by correlating each subgroup’s abundance profile across samples
-with pathway activity scores. The function
-<code><a href="../reference/compute.subgroup.pathways.html">compute.subgroup.pathways()</a></code> generates one heatmap per cell
-type showing how each subgroup correlates with each pathway.</p>
-<p><code><a href="../reference/compute.subgroup.pathways.html">compute.subgroup.pathways()</a></code> expects a
-<strong>pre-computed</strong> sample × pathway numeric matrix. As an
-example, we are going to compute pathway activities using the
-<strong>PROGENy</strong> database (Schubert et al., 2018), making use of
-the package <a href="https://github.com/VeraPancaldiLab/CellTFusion" class="external-link">CellTFusion</a>.
-PROGENy models the activity of 14 cancer-relevant signalling pathways
-from gene expression data.</p>
-<blockquote>
-<p>Schubert, M., Klinger, B., Klünemann, M., Sieber, A., Uhlitz, F.,
-Sauer, S., Garnett, M. J., Blüthgen, N., &amp; Saez-Rodriguez, J.
-(2018). Perturbation-response genes reveal signaling footprints in
-cancer gene expression. <em>Nature Communications</em>, 9(1), 20. <a href="https://doi.org/10.1038/s41467-017-02391-6" class="external-link uri">https://doi.org/10.1038/s41467-017-02391-6</a></p>
-</blockquote>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Install CellTFusion if needed (once):</span></span>
-<span><span class="co"># pak::pkg_install("VeraPancaldiLab/CellTFusion")</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">CellTFusion</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">counts</span>     <span class="op">&lt;-</span> <span class="fu">multideconv</span><span class="fu">::</span><span class="va"><a href="../reference/raw_counts.html">raw_counts</a></span></span>
-<span><span class="va">counts_tpm</span> <span class="op">&lt;-</span> <span class="fu">ADImpute</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/ADImpute/man/NormalizeTPM.html" class="external-link">NormalizeTPM</a></span><span class="op">(</span><span class="va">counts</span>, log <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># compute.pathway.activity() returns a sample x pathway activity matrix</span></span>
-<span><span class="va">pathway_scores</span> <span class="op">&lt;-</span> <span class="fu">compute.pathway.activity</span><span class="op">(</span><span class="va">counts_tpm</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/compute.subgroup.pathways.html">compute.subgroup.pathways</a></span><span class="op">(</span></span>
-<span>  subgroups <span class="op">=</span> <span class="va">deconv_subgroups</span>,</span>
-<span>  pathways  <span class="op">=</span> <span class="va">pathway_scores</span>,</span>
-<span>  file_name <span class="op">=</span> <span class="st">"Tutorial"</span>,</span>
-<span>  pval      <span class="op">=</span> <span class="fl">0.05</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>Any other sample × pathway matrix (e.g. from GSVA, ssGSEA, or
-decoupleR) can be passed as <code>pathways</code> in the same way.</p>
-<p>One PDF heatmap per cell type is saved to <code>Results/</code>. The
-function also returns (invisibly) a list with the correlations and
-p-values of each cell type, and <code>corr_type</code> selects Pearson
-(default) or Spearman correlations. Below is an example output for CD4 T
-cells (12 subgroups × 14 PROGENy pathways), where stars indicate
-significance levels (* p&lt;0.05, ** p&lt;0.01, *** p&lt;0.001):</p>
-<p><img src="../reference/figures/subgroup_pathways_example.png" class="r-plt" alt="" width="90%" style="display: block; margin: auto;"></p>
 </div>
 <div class="section level2">
 <h2 id="replicate-deconvolution-subgroups-in-an-independent-set">

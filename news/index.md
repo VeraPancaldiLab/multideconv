@@ -2,8 +2,26 @@
 
 ## multideconv (development version)
 
+### Deprecated
+
+- [`compute.subgroup.pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute.subgroup.pathways.md)
+  is deprecated (it gives a warning and will be removed in a future
+  version): use
+  [`compute_expression_profiles()`](https://verapancaldilab.github.io/multideconv/reference/compute_expression_profiles.md)
+  and
+  [`compute_profile_pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute_profile_pathways.md),
+  which score the expression profile of each subgroup instead of
+  correlating its abundance with bulk pathway activities.
+
 ### New features
 
+- New
+  [`compute_profile_pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute_profile_pathways.md):
+  scores pathway activities (decoupleR ULM; PROGENy by default) in
+  expression profiles such as those of
+  [`compute_expression_profiles()`](https://verapancaldilab.github.io/multideconv/reference/compute_expression_profiles.md),
+  with Benjamini-Hochberg adjusted p-values within each profile and a
+  bar plot (one panel per profile). decoupleR is in Suggests.
 - New
   [`compute_expression_profiles()`](https://verapancaldilab.github.io/multideconv/reference/compute_expression_profiles.md):
   estimates the expression profile (genes x features) of each

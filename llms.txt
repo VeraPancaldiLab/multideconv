@@ -366,13 +366,21 @@ Public user-facing functions
   : Extract the features of a cell type
 - [`compute_expression_profiles()`](https://verapancaldilab.github.io/multideconv/reference/compute_expression_profiles.md)
   : Estimate the expression profile of each deconvolution feature
+- [`compute_profile_pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute_profile_pathways.md)
+  : Pathway activities of expression profiles
 - [`replicate_deconvolution_subgroups()`](https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.md)
   : Replicate deconvolution subgroups in a new dataset
-- [`compute.subgroup.pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute.subgroup.pathways.md)
-  : Relate Deconvolution Subgroups to Pathway Activities
 - [`prepare_multideconv_folds()`](https://verapancaldilab.github.io/multideconv/reference/prepare_multideconv_folds.md)
   : Prepare folds for multideconv cross-validation with processed
   training and test data
+
+## Deprecated
+
+Functions kept for backwards compatibility, to be removed in a future
+version
+
+- [`compute.subgroup.pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute.subgroup.pathways.md)
+  : Relate Deconvolution Subgroups to Pathway Activities (deprecated)
 
 ## Benchmarking
 

@@ -320,44 +320,63 @@ each signature. For signatures without tumour or stromal cell types
 types the signature has. Interpret the profiles of such signatures with
 this in mind.
 
-### Pathway activities of an expression profile
+### Pathway activities of the expression profiles
 
-An expression profile can be scored like any expression sample. Here we
-estimate the activity of the 14 PROGENy pathways ([Schubert et al.
-2018](#ref-schubert2018progeny)) in the profile of one M2 macrophage
-subgroup with the univariate linear model (ULM) of
-[decoupleR](https://saezlab.github.io/decoupleR/) ([Badia-i-Mompel et
-al. 2022](#ref-badia2022decoupler)). For each pathway, ULM regresses the
+An expression profile can be scored like any expression sample.
+[`compute_profile_pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute_profile_pathways.md)
+estimates pathway activities in one or more profiles with the univariate
+linear model (ULM) of [decoupleR](https://saezlab.github.io/decoupleR/)
+([Badia-i-Mompel et al. 2022](#ref-badia2022decoupler)), by default with
+the 14 PROGENy pathways ([Schubert et al.
+2018](#ref-schubert2018progeny)). For each pathway, ULM regresses the
 profile (log2(TPM + 1)) on the weights of the pathway’s responsive
 genes; the score is the t-value of the slope (\> 0: the profile is
-higher in the genes that go up with the pathway).
+higher in the genes that go up with the pathway). P-values are adjusted
+with Benjamini-Hochberg across the pathways of each profile.
+
+Without `network`, the function downloads the human PROGENy network with
+[`decoupleR::get_progeny()`](https://saezlab.github.io/decoupleR/reference/get_progeny.html)
+(it needs the OmnipathR package and an internet connection). Here we
+give it a local copy of the PROGENy network (500 responsive genes per
+pathway with their weights), and score two M2 macrophage subgroups:
 
 ``` r
 
-library(ggplot2)
 # install.packages("BiocManager"); BiocManager::install("decoupleR") # if needed
-
-# PROGENy network: 500 responsive genes per pathway with their weights
 progeny = read.csv("Results/Pathways_collection_PROGENy.csv", row.names = 1)
 
-# One profile (a gene x 1 matrix), log-transformed as for any expression data
-profile = log2(profiles_subgroups[, "Macrophages.M2_Subgroup.2", drop = FALSE] + 1)
-
-pathway_scores = decoupleR::run_ulm(mat = profile, network = progeny, .source = "source", .target = "target",
-                                    .mor = "weight", minsize = 5)
-
-ggplot(pathway_scores, aes(x = score, y = reorder(source, score), fill = score > 0)) +
-  geom_col(width = 0.7) +
-  geom_text(aes(label = ifelse(p_value < 0.05, "*", ""), hjust = ifelse(score > 0, -0.3, 1.3)), size = 5, vjust = 0.75) +
-  scale_fill_manual(values = c("TRUE" = "#A63446", "FALSE" = "#0C6291"), guide = "none") +
-  labs(x = "ULM score (t-value)", y = NULL, title = "PROGENy pathways: Macrophages.M2_Subgroup.2",
-       subtitle = "* p < 0.05") +
-  theme_classic()
+m2_pathways = compute_profile_pathways(m2_profiles,
+                                       features = c("Macrophages.M2_Subgroup.2", "Macrophages.M2_Subgroup.3"),
+                                       network = progeny)
 ```
 
-![Bar plot of the PROGENy pathway ULM scores of the expression profile
-of
-Macrophages.M2_Subgroup.2](a2_subgroups_files/figure-html/unnamed-chunk-11-1.png)
+![Bar plots of the PROGENy pathway ULM scores of the expression profiles
+of two M2 macrophage
+subgroups](a2_subgroups_files/figure-html/unnamed-chunk-11-1.png)
+
+``` r
+
+head(m2_pathways)
+#>                     Feature  Pathway    Score      p_value        p_adj
+#> 1 Macrophages.M2_Subgroup.2 JAK-STAT 6.266060 3.822924e-10 5.352094e-09
+#> 2 Macrophages.M2_Subgroup.2     TGFb 3.295418 9.854540e-04 3.449089e-03
+#> 3 Macrophages.M2_Subgroup.2     VEGF 2.738639 6.178027e-03 1.441540e-02
+#> 4 Macrophages.M2_Subgroup.2 Androgen 2.518377 1.180193e-02 2.360386e-02
+#> 5 Macrophages.M2_Subgroup.2     TNFa 2.245543 2.475048e-02 4.331334e-02
+#> 6 Macrophages.M2_Subgroup.2     NFkB 1.605177 1.084798e-01 1.463106e-01
+```
+
+The output has one row per profile and pathway (`Score`, `p_value`,
+`p_adj`); the plot shows one panel per profile, with the pathways in the
+same order. Add `file_name` to save it in `Results/`.
+
+**NOTE:**
+[`compute_profile_pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute_profile_pathways.md)
+replaces
+[`compute.subgroup.pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute.subgroup.pathways.md),
+which is deprecated: instead of correlating the abundance of each
+subgroup across samples with bulk pathway activities, it scores the
+expression profile of the subgroup itself.
 
 ## **Aggregating cell types into groups**
 
@@ -570,61 +589,6 @@ This approach is recommended whenever samples originate from distinct
 studies, sequencing runs, or processing pipelines, as it prevents
 cohort-specific signals from being mistaken for biologically meaningful
 co-variation.
-
-## **Characterizing subgroups with pathway activities**
-
-Once subgroups are identified, you can interpret their biological
-meaning by correlating each subgroup’s abundance profile across samples
-with pathway activity scores. The function
-[`compute.subgroup.pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute.subgroup.pathways.md)
-generates one heatmap per cell type showing how each subgroup correlates
-with each pathway.
-
-[`compute.subgroup.pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute.subgroup.pathways.md)
-expects a **pre-computed** sample × pathway numeric matrix. As an
-example, we are going to compute pathway activities using the
-**PROGENy** database (Schubert et al., 2018), making use of the package
-[CellTFusion](https://github.com/VeraPancaldiLab/CellTFusion). PROGENy
-models the activity of 14 cancer-relevant signalling pathways from gene
-expression data.
-
-> Schubert, M., Klinger, B., Klünemann, M., Sieber, A., Uhlitz, F.,
-> Sauer, S., Garnett, M. J., Blüthgen, N., & Saez-Rodriguez, J. (2018).
-> Perturbation-response genes reveal signaling footprints in cancer gene
-> expression. *Nature Communications*, 9(1), 20.
-> <https://doi.org/10.1038/s41467-017-02391-6>
-
-``` r
-
-# Install CellTFusion if needed (once):
-# pak::pkg_install("VeraPancaldiLab/CellTFusion")
-library(CellTFusion)
-
-counts     <- multideconv::raw_counts
-counts_tpm <- ADImpute::NormalizeTPM(counts, log = FALSE)
-
-# compute.pathway.activity() returns a sample x pathway activity matrix
-pathway_scores <- compute.pathway.activity(counts_tpm)
-
-compute.subgroup.pathways(
-  subgroups = deconv_subgroups,
-  pathways  = pathway_scores,
-  file_name = "Tutorial",
-  pval      = 0.05
-)
-```
-
-Any other sample × pathway matrix (e.g. from GSVA, ssGSEA, or decoupleR)
-can be passed as `pathways` in the same way.
-
-One PDF heatmap per cell type is saved to `Results/`. The function also
-returns (invisibly) a list with the correlations and p-values of each
-cell type, and `corr_type` selects Pearson (default) or Spearman
-correlations. Below is an example output for CD4 T cells (12 subgroups ×
-14 PROGENy pathways), where stars indicate significance levels (\*
-p\<0.05, \*\* p\<0.01, \*\*\* p\<0.001):
-
-![](../reference/figures/subgroup_pathways_example.png)
 
 ## **Replicate deconvolution subgroups in an independent set**
 

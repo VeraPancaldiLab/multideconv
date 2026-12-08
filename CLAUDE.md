@@ -50,12 +50,13 @@ shiny::runApp('inst/shiny', host='127.0.0.1', port=3838)
   function must be added there (sections: Main, Benchmarking, Single
   cell functions, Helpers = exported helpers, Internal = not exported,
   Package Data) or marked `@keywords internal`.
-- Exported functions (14): `compute.deconvolution`,
+- Exported functions (15): `compute.deconvolution`,
   `compute.deconvolution.analysis`, `aggregate_cell_groups`,
   `extract_cell_type`, `compute_expression_profiles`,
-  `replicate_deconvolution_subgroups`, `compute.benchmark`,
-  `compute.subgroup.pathways`, `prepare_multideconv_folds`,
-  `create_metacells`, `create_sc_pseudobulk`, `create_sc_signatures`,
+  `compute_profile_pathways`, `replicate_deconvolution_subgroups`,
+  `compute.benchmark`, `compute.subgroup.pathways`,
+  `prepare_multideconv_folds`, `create_metacells`,
+  `create_sc_pseudobulk`, `create_sc_signatures`,
   `get_cell_type_nomenclature`, `standardize_celltype_colnames`. Every
   other function is tagged `@keywords internal` (`.onLoad` uses
   `@noRd`); new internal functions must be too. Every `@param` must be
@@ -442,6 +443,34 @@ cell types warns (non-unique fit). `nnls` is in Suggests (checked with
 12,675 genes x 30 samples x 37 combinations. Its output has features as
 columns, so `extract_cell_type(profiles, "<cell type>")` selects one
 cell type’s profiles.
+
+### Pathway activities of expression profiles
+
+`compute_profile_pathways(profiles, features = NULL, network = NULL, source = "source", target = "target", weight = "weight", minsize = 5, log = TRUE, pval = 0.05, plot = TRUE, file_name = NULL, width = 8, height = 5)`
+scores each profile column (genes x profiles, e.g. from
+[`compute_expression_profiles()`](https://verapancaldilab.github.io/multideconv/reference/compute_expression_profiles.md))
+as one sample with
+[`decoupleR::run_ulm()`](https://saezlab.github.io/decoupleR/reference/run_ulm.html)
+(decoupleR in Suggests). `network = NULL` downloads human PROGENy top
+500 with
+[`decoupleR::get_progeny()`](https://saezlab.github.io/decoupleR/reference/get_progeny.html)
+(needs OmnipathR + internet; the vignette passes the local
+`vignettes/Results/Pathways_collection_PROGENy.csv` instead). Profiles
+are log2(x + 1) first unless `log = FALSE` (negative values with
+`log = TRUE` are a [`stop()`](https://rdrr.io/r/base/stop.html));
+constant profiles are dropped with a warning. Returns a long data frame
+`Feature, Pathway, Score, p_value, p_adj` (BH within each profile).
+Plot: one facet per profile (`facet_wrap(nrow = 1)`), pathways ordered
+by mean score across profiles, \* for `p_adj < pval`; saved as
+`Results/Profile_pathways_<file_name>.pdf` only with `file_name`; ggplot
+in `attr(result, "plot")`.
+
+[`compute.subgroup.pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute.subgroup.pathways.md)
+is **deprecated** (user decision): it calls
+[`.Deprecated()`](https://rdrr.io/r/base/Deprecated.html) and is listed
+under “Deprecated” in `_pkgdown.yml`. It is still used by the Shiny app
+(`inst/shiny/app.R`), which therefore shows the warning. Do not remove
+it without asking.
 
 ### Custom Signatures
 
