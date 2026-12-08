@@ -44,6 +44,8 @@ reference:
   - compute.deconvolution
   - compute.deconvolution.analysis
   - aggregate_cell_groups
+  - extract_cell_type
+  - compute_expression_profiles
   - replicate_deconvolution_subgroups
   - compute.subgroup.pathways
   - prepare_multideconv_folds

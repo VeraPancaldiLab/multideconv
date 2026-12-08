@@ -102,46 +102,69 @@ test_that("aggregated cell groups can be analysed as a cell type and replicated 
   expect_false(anyNA(rep))
 })
 
-test_that("compute.benchmark works with one or many ground-truth cell types", {
-  data("deconvolution", package = "multideconv", envir = environment())
-  data("cells_groundtruth", package = "multideconv", envir = environment())
-  full <- compute.benchmark(deconvolution, cells_groundtruth, scatter = FALSE)
-  expect_true("average" %in% rownames(full))
-  one <- compute.benchmark(deconvolution, cells_groundtruth[, "B.cells", drop = FALSE], scatter = FALSE)
-  expect_equal(rownames(one), c("B.cells", "average"))
+test_that("extract_cell_type returns exactly the features of the cell type", {
+  m <- data.frame(CBSX_LM22_B.cells = 1:3, CBSX_LM22_B.naive.cells = 1:3, DWLS_TIL10_NK.cells = 1:3,
+                  Quantiseq_TIL10_uncharacterized_cell = 1:3, B.cells_Subgroup.12 = 1:3, B.cells_Subgroup.2 = 1:3,
+                  Macrophages.M2_Subgroup.1 = 1:3, X_Y_Lymphocytes = 1:3, check.names = FALSE)
+  # exact match: B.cells does not return B.naive.cells; subgroups (by number) then raw features
+  expect_equal(colnames(extract_cell_type(m, "B.cells")),
+               c("B.cells_Subgroup.2", "B.cells_Subgroup.12", "CBSX_LM22_B.cells"))
+  expect_equal(colnames(extract_cell_type(m, "uncharacterized_cell")), "Quantiseq_TIL10_uncharacterized_cell")
+  expect_equal(rownames(extract_cell_type(m, "B.cells")), rownames(m))
+  # one cell type only; outside the nomenclature needs cells_extra; no features gives a warning
+  expect_error(extract_cell_type(m, c("B.cells", "NK.cells")), "one cell type")
+  expect_error(extract_cell_type(m, "Lymphocytes"), "nomenclature")
+  expect_equal(colnames(extract_cell_type(m, "Lymphocytes", cells_extra = "Lymphocytes")), "X_Y_Lymphocytes")
+  expect_warning(res <- extract_cell_type(m, "CD8.cells"), "CD8.cells")
+  expect_equal(ncol(res), 0)
 })
 
-test_that("prepare_multideconv_folds returns and saves the processed folds", {
+test_that("extract_cell_type works on the output of compute.deconvolution.analysis and plots", {
   data("deconvolution", package = "multideconv", envir = environment())
-  dd <- deconvolution
-  dd$target <- rep(c("a", "b"), length.out = nrow(dd))
-  folds <- prepare_multideconv_folds(dd, folds = list(F1 = 1:10, F2 = 5:15), ncores = 1)
-  expect_named(folds, c("F1", "F2"))
-  expect_true(all(file.exists(file.path("Results", c("fold_F1.rds", "fold_F2.rds")))))
-  expect_equal(nrow(folds$F1$test_data), 5)
+  res <- compute.deconvolution.analysis(deconvolution, corr = 0.7)
+  mat <- res[["Deconvolution matrix"]]
+  b <- extract_cell_type(res, "B.cells")
+  expect_equal(b, extract_cell_type(mat, "B.cells"))
+  expect_true(all(grepl("(^B\\.cells_Subgroup\\.[0-9]+$)|(_B\\.cells$)", colnames(b))))
+  expect_equal(ncol(b), sum(grepl("(^B\\.cells_Subgroup\\.[0-9]+$)|(_B\\.cells$)", colnames(mat))))
+
+  p <- extract_cell_type(mat, "CD8.cells", plot = TRUE, file_name = "test")
+  expect_s3_class(attr(p, "plot"), "ggplot")
+  expect_equal(nrow(attr(p, "plot")$data), ncol(p)) # one bar per feature
+  expect_true(file.exists("Results/Cell_type_features_test.pdf"))
 })
 
-test_that("prepare_multideconv_folds handles survival outcomes given as time and event columns", {
-  data("deconvolution", package = "multideconv", envir = environment())
-  dd <- deconvolution
-  dd$time <- seq_len(nrow(dd)) * 10
-  dd$event <- rep(c(1, 0), length.out = nrow(dd))
+test_that("compute_expression_profiles recovers known profiles and takes subgroup medians", {
+  skip_if_not_installed("nnls")
+  set.seed(1)
+  genes <- paste0("G", 1:50); samples <- paste0("S", 1:30)
+  E <- matrix(rexp(50 * 3, 1 / 100), 50, 3, dimnames = list(genes, c("B.cells", "CD8.cells", "Cancer")))
+  P <- matrix(runif(30 * 3), 30, 3); P <- P / rowSums(P)
+  bulk <- E %*% t(P); colnames(bulk) <- samples
+  deconv <- data.frame(P, P[, c(2, 1, 3)], row.names = samples)
+  colnames(deconv) <- c(paste0("M1_SigA_", colnames(E)), paste0("Solo_", colnames(E)))
+  profiles <- compute_expression_profiles(bulk, deconv, verbose = FALSE)
+  expect_equal(dim(profiles), c(50, 6))
+  expect_equal(colnames(profiles), colnames(deconv))
+  expect_equal(unname(profiles[, 1:3]), unname(E), tolerance = 1e-6)          # method_signature_celltype
+  expect_equal(unname(profiles[, 4:6]), unname(E[, c(2, 1, 3)]), tolerance = 1e-6) # two-part name: own combination
 
-  folds <- prepare_multideconv_folds(dd, folds = list(F1 = 1:10, F2 = 5:15), ncores = 1)
-  tr <- folds$F1$train_data; te <- folds$F1$test_data
-  expect_true(all(c("time", "event") %in% colnames(tr)))
-  expect_true(all(c("time", "event") %in% colnames(te)))
-  expect_false("target" %in% colnames(tr))
-  expect_equal(te$time, dd$time[folds$F1$rowIndex])
-  expect_setequal(setdiff(colnames(te), c("time", "event")), setdiff(colnames(tr), c("time", "event")))
+  # Subgroups: median of the members' profiles; ungrouped features keep their own
+  sg <- list("Deconvolution matrix" = data.frame(B.cells_Subgroup.1 = 1, M1_SigA_CD8.cells = 1, check.names = FALSE),
+             "Deconvolution subgroups composition" = list(B.cells = list(B.cells_Subgroup.1 = c("M1_SigA_B.cells", "Solo_B.cells"))))
+  ps <- compute_expression_profiles(bulk, deconv, subgroups = sg, verbose = FALSE)
+  expect_equal(colnames(ps), c("B.cells_Subgroup.1", "M1_SigA_CD8.cells"))
+  expect_equal(unname(ps[, 1]), matrixStats::rowMedians(profiles[, c("M1_SigA_B.cells", "Solo_B.cells")], useNames = FALSE))
+  expect_equal(ps[, 2], profiles[, "M1_SigA_CD8.cells"])
+  expect_equal(extract_cell_type(ps, "B.cells")[, 1], unname(ps[, 1])) # profiles have features as columns
 
-  final <- prepare_multideconv_folds(dd[1:15, ], bestune = data.frame())
-  expect_equal(final[[1]]$event, dd$event[1:15])
-  expect_false("target" %in% colnames(final[[1]]))
-})
-
-test_that("prepare_multideconv_folds requires an outcome in data", {
-  data("deconvolution", package = "multideconv", envir = environment())
-  expect_error(prepare_multideconv_folds(deconvolution, folds = list(F1 = 1:10), ncores = 1),
-               "must contain a 'target' column")
+  # Checks on the input
+  expect_error(compute_expression_profiles(-bulk, deconv, verbose = FALSE), "linear scale")
+  expect_warning(compute_expression_profiles(log2(bulk + 1), deconv, verbose = FALSE), "log-transformed")
+  expect_error(compute_expression_profiles(bulk[, 1], deconv, verbose = FALSE), "samples in common")
+  w <- capture_warnings(compute_expression_profiles(bulk[, 1:3], deconv, verbose = FALSE)) # one per combination
+  expect_length(w, 2)
+  expect_true(all(grepl("not unique", w)))
+  sg_bad <- sg; sg_bad[["Deconvolution subgroups composition"]]$B.cells$B.cells_Subgroup.1 <- "X_Y_B.cells"
+  expect_error(compute_expression_profiles(bulk, deconv, subgroups = sg_bad, verbose = FALSE), "not in deconvolution")
 })

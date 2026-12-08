@@ -760,6 +760,217 @@ aggregate_cell_groups = function(deconvolution, cell_groups, min_types = 2, verb
   return(deconvolution)
 }
 
+#' Extract the features of a cell type
+#'
+#' Returns the columns of a deconvolution matrix that estimate one cell type, using the multideconv nomenclature
+#' ([get_cell_type_nomenclature()]). It works on the raw deconvolution and on the subgrouped one:
+#'
+#' - Raw features (`<method>_<signature>_<cell type>`, e.g. `CBSX_LM22_Macrophages.M2`): the name ends in
+#'   `_<cell type>`.
+#' - Subgroups (`<cell type>_Subgroup.<i>`, e.g. `Macrophages.M2_Subgroup.1`): the cell type is the part before
+#'   `_Subgroup.<i>`.
+#'
+#' The cell type is matched exactly, so `"B.cells"` does not return `B.naive.cells` or `B.memory.cells`.
+#'
+#' @param deconvolution A deconvolution matrix (samples as rows, features as columns): the output of
+#'   [compute.deconvolution()], [aggregate_cell_groups()] or [replicate_deconvolution_subgroups()], or the
+#'   "Deconvolution matrix" of [compute.deconvolution.analysis()]. The whole output list of
+#'   [compute.deconvolution.analysis()] is also accepted (its "Deconvolution matrix" is used).
+#' @param cell_type A cell type name of the nomenclature (e.g. `"Macrophages.M2"`).
+#' @param cells_extra Character vector of cell type names that are not in the nomenclature (e.g. custom signature
+#'   cell types or groups made with [aggregate_cell_groups()]) and can be given in `cell_type`.
+#' @param plot Boolean value to whether draw a bar plot of the extracted features: one bar per feature with its mean
+#'   value across samples (error bars: standard error).
+#' @param file_name A string; if given (and `plot = TRUE`), the plot is saved as
+#'   `Results/Cell_type_features_<file_name>.pdf`.
+#' @param width,height Plot width and height in inches, used when the plot is saved.
+#'
+#' @return A data frame with the samples as rows and only the features of the cell type as columns: the subgroups
+#'   (by number) and then the single method-signature features (by name). With `plot = TRUE` the ggplot object is
+#'   printed and kept in the attribute `"plot"` (`attr(result, "plot")`).
+#'
+#' @export
+#'
+#' @examples
+#'
+#' data("deconvolution")
+#'
+#' # Raw deconvolution: every method-signature estimate of M2 macrophages
+#' m2 = extract_cell_type(deconvolution, cell_type = "Macrophages.M2")
+#' colnames(m2)
+#'
+#' # Subgroups: the M2 macrophage subgroups and the M2 features that joined no subgroup
+#' subgroups = compute.deconvolution.analysis(deconvolution, corr = 0.7)
+#' m2_subgroups = extract_cell_type(subgroups, cell_type = "Macrophages.M2", plot = TRUE)
+#'
+extract_cell_type = function(deconvolution, cell_type, cells_extra = NULL, plot = FALSE, file_name = NULL,
+                             width = 8, height = 6){
+  # Whole output of compute.deconvolution.analysis(): use its deconvolution matrix
+  if(is.list(deconvolution) && !is.data.frame(deconvolution)){
+    if(!"Deconvolution matrix" %in% names(deconvolution)) stop("deconvolution must be a deconvolution matrix or the output of compute.deconvolution.analysis()")
+    deconvolution = deconvolution[["Deconvolution matrix"]]
+  }
+  deconvolution = data.frame(deconvolution, check.names = FALSE)
+
+  if(!is.character(cell_type) || length(cell_type) != 1) stop("cell_type must be one cell type name, e.g. 'Macrophages.M2'")
+  if(!cell_type %in% get_cell_type_nomenclature(cells_extra)) stop("Cell type not in the multideconv nomenclature (see get_cell_type_nomenclature(); add custom ones in cells_extra): ", cell_type)
+
+  # Features of the cell type: "<cell type>_Subgroup.<i>" for subgroups, ending in "_<cell type>" otherwise
+  features = colnames(deconvolution)
+  is_subgroup = grepl("_Subgroup\\.[0-9]+$", features)
+  subgroup_pattern = paste0("^", gsub(".", "\\.", cell_type, fixed = TRUE), "_Subgroup\\.[0-9]+$")
+  subgroups_cell = features[grepl(subgroup_pattern, features)]
+  subgroups_cell = subgroups_cell[order(as.numeric(sub("^.*_Subgroup\\.", "", subgroups_cell)))] # Subgroup.2 before Subgroup.12
+  single_cell = sort(features[!is_subgroup & endsWith(features, paste0("_", cell_type))])
+  keep = c(subgroups_cell, single_cell)
+
+  result = deconvolution[, keep, drop = FALSE]
+  if(ncol(result) == 0){
+    warning("No features found for: ", cell_type, call. = FALSE)
+    return(result)
+  }
+  if(!plot) return(result)
+
+  # Mean and standard error of each feature across samples
+  plot_df = data.frame(Feature = factor(keep, levels = keep),
+                       Mean = colMeans(result, na.rm = TRUE),
+                       SE = apply(result, 2, stats::sd, na.rm = TRUE) / sqrt(colSums(!is.na(result))))
+
+  p = ggplot2::ggplot(plot_df, ggplot2::aes(x = .data$Feature, y = .data$Mean)) +
+    ggplot2::geom_col(width = 0.75, fill = "#0C6291") +
+    ggplot2::geom_errorbar(ggplot2::aes(ymin = .data$Mean - .data$SE, ymax = .data$Mean + .data$SE), width = 0.3) +
+    ggplot2::labs(x = NULL, y = "Mean estimate (+/- SE)", title = cell_type) +
+    ggplot2::theme_classic(base_size = 10) +
+    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 90, hjust = 1, vjust = 0.5))
+  print(p)
+
+  if(!is.null(file_name)){
+    ensure_results_dir()
+    ggplot2::ggsave(paste0("Results/Cell_type_features_", file_name, ".pdf"), p, width = width, height = height)
+  }
+
+  attr(result, "plot") = p
+  return(result)
+}
+
+#' Estimate the expression profile of each deconvolution feature
+#'
+#' Estimates, for every gene, its expression in each cell type of the deconvolution, from the bulk expression and the
+#' estimated proportions. It works on the raw deconvolution (one profile per method-signature feature) and on the
+#' subgroups (one profile per feature of the subgrouped matrix).
+#'
+#' @details
+#' Bulk expression is modelled as a mixture of the cell types: across samples, the expression of a gene is the sum of
+#' the cell type proportions times the expression of the gene in each cell type. The proportions of one
+#' method-signature combination (e.g. all `CBSX_LM22_*` features) describe the same samples, so each combination is
+#' fitted on its own: for each gene, non-negative least squares (`nnls::nnls()`) of its bulk expression on the
+#' proportions of the combination gives its expression in each of the combination's cell types. The fit uses all the
+#' samples together, so there is one profile per cell type for the whole cohort (not one per sample).
+#'
+#' With `subgroups`, each subgroup gets the gene-wise median of the profiles of its members (as subgroup abundances
+#' are the median of their members), and each feature that joined no subgroup keeps its own profile.
+#'
+#' Notes:
+#'
+#' - `expression` must be on a linear scale (e.g. TPM), not log-transformed: the mixture is linear.
+#' - Each method-signature combination needs more samples than cell types (e.g. more than 22 for LM22); otherwise
+#'   the fit has no unique solution and a warning is given.
+#' - The whole bulk expression is explained by the cell types of each combination. For signatures without tumour or
+#'   stromal cell types, expression coming from those cells is assigned to the cell types the signature has.
+#'
+#' @param expression Bulk expression matrix with genes as rows and samples as columns, on a linear scale (e.g. TPM).
+#' @param deconvolution The raw deconvolution matrix of the same samples (samples as rows, `<method>_<signature>_<cell type>`
+#'   features as columns, e.g. the output of [compute.deconvolution()]). With `subgroups`, it must be the matrix the
+#'   subgroups were built from (or contain all their member features). Samples are matched by name with the
+#'   columns of `expression`.
+#' @param subgroups Optional output of [compute.deconvolution.analysis()]. If given, one profile is returned per
+#'   feature of its "Deconvolution matrix" (subgroups and features that joined no subgroup); otherwise one per
+#'   feature of `deconvolution`.
+#' @param cells_extra Character vector of cell type names that are not in the nomenclature (e.g. custom signature
+#'   cell types), used to recognise the method-signature combination of each feature.
+#' @param verbose Boolean value to whether print the number of samples, genes and method-signature combinations used.
+#'
+#' @return A matrix with the genes as rows and the deconvolution features as columns (the features of
+#'   `deconvolution`, or of the subgroups "Deconvolution matrix" when `subgroups` is given), with the estimated
+#'   expression of each gene in each feature, on the scale of `expression`.
+#'
+#' @export
+#'
+#' @examples
+#' \donttest{
+#' data("raw_counts")
+#' data("deconv_bulk")
+#'
+#' tpm = ADImpute::NormalizeTPM(raw_counts, log = FALSE)
+#' deconv = deconv_bulk[colnames(tpm), ]
+#'
+#' # One profile per raw method-signature feature
+#' profiles = compute_expression_profiles(tpm, deconv)
+#'
+#' # One profile per subgroup (and per feature that joined no subgroup)
+#' subgroups = compute.deconvolution.analysis(deconv, corr = 0.7)
+#' profiles_subgroups = compute_expression_profiles(tpm, deconv, subgroups = subgroups)
+#' }
+compute_expression_profiles = function(expression, deconvolution, subgroups = NULL, cells_extra = NULL, verbose = TRUE){
+  if(!requireNamespace("nnls", quietly = TRUE)) stop("compute_expression_profiles() needs the nnls package: install.packages('nnls')")
+
+  expression = as.matrix(expression)
+  deconvolution = data.frame(deconvolution, check.names = FALSE)
+  samples = intersect(colnames(expression), rownames(deconvolution))
+  if(length(samples) < 2) stop("No samples in common: the columns of expression and the rows of deconvolution must have the same sample names")
+  if(any(expression < 0, na.rm = TRUE)) stop("expression has negative values: it must be on a linear scale (e.g. TPM)")
+  if(max(expression, na.rm = TRUE) < 50) warning("The maximum of expression is below 50: it looks log-transformed. Use a linear scale (e.g. TPM).", call. = FALSE)
+  expression = expression[, samples, drop = FALSE]
+
+  # Method-signature combination of each feature: the name without its cell type (from the nomenclature; for other
+  # cell types, the name without its last field)
+  vocabulary = get_cell_type_nomenclature(cells_extra)
+  pattern = paste0("_(", paste(gsub(".", "\\.", vocabulary, fixed = TRUE), collapse = "|"), ")$")
+  features = colnames(deconvolution)
+  combination = ifelse(grepl(pattern, features), sub(pattern, "", features), sub("_[^_]*$", "", features))
+
+  if(verbose) cat("Expression profiles:", length(samples), "samples,", nrow(expression), "genes,",
+                  length(unique(combination)), "method-signature combinations\n")
+
+  # NNLS of each gene on the proportions of each combination
+  profiles = list()
+  for (combo in unique(combination)) {
+    cols = features[combination == combo]
+    P = as.matrix(deconvolution[samples, cols, drop = FALSE])
+    complete = stats::complete.cases(P)
+    P = P[complete, , drop = FALSE]
+    if(nrow(P) <= ncol(P)) warning(combo, ": ", nrow(P), " samples for ", ncol(P), " cell types, the profiles are not unique (more samples than cell types are needed)", call. = FALSE)
+    Y = expression[, complete, drop = FALSE]
+    fit = matrix(0, nrow = nrow(Y), ncol = ncol(P), dimnames = list(rownames(Y), cols))
+    expressed = which(rowSums(Y, na.rm = TRUE) > 0) # genes never expressed get 0
+    for (g in expressed) {
+      y = Y[g, ]
+      ok = !is.na(y)
+      fit[g, ] = nnls::nnls(P[ok, , drop = FALSE], y[ok])$x
+    }
+    profiles[[combo]] = fit
+  }
+  profiles = do.call(cbind, unname(profiles))[, features, drop = FALSE]
+  if(is.null(subgroups)) return(profiles)
+
+  # Subgroups: median of the profiles of their members; features that joined no subgroup keep their own profile
+  if(!all(c("Deconvolution matrix", "Deconvolution subgroups composition") %in% names(subgroups))) stop("subgroups must be the output of compute.deconvolution.analysis()")
+  composition = do.call(c, unname(subgroups[["Deconvolution subgroups composition"]]))
+  expand = function(members) { # members that are earlier subgroups (results of older versions) are replaced by theirs
+    while (any(members %in% names(composition))) members = unlist(lapply(members, function(m) if (m %in% names(composition)) composition[[m]] else m), use.names = FALSE)
+    members
+  }
+  output_features = colnames(subgroups[["Deconvolution matrix"]])
+  result = matrix(NA_real_, nrow = nrow(profiles), ncol = length(output_features), dimnames = list(rownames(profiles), output_features))
+  for (f in output_features) {
+    members = if (f %in% names(composition)) expand(composition[[f]]) else f
+    missing = setdiff(members, colnames(profiles))
+    if(length(missing) > 0) stop("Features of '", f, "' not in deconvolution: ", paste(missing, collapse = ", "), ". Use the deconvolution matrix the subgroups were built from.")
+    result[, f] = matrixStats::rowMedians(profiles[, members, drop = FALSE], useNames = FALSE)
+  }
+  return(result)
+}
+
 #' Compute cell type processing
 #'
 #' @param deconvolution Deconvolution output of compute.deconvolution() with features as columns and samples as rows
