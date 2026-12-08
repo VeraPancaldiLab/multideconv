@@ -18,7 +18,7 @@ This function standardizes the column names of a matrix containing cell type dat
 \examples{
 mat <- matrix(rnorm(30), nrow = 10, ncol = 3)
 colnames(mat) <- c("Macrophage_M0", "Macrophage_M1", "Macrophage_M2")
-standardized_mat <- multideconv:::standardize_celltype_colnames(mat)
+standardized_mat <- standardize_celltype_colnames(mat)
 
 
 }

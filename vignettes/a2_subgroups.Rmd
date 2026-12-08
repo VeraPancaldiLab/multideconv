@@ -22,6 +22,29 @@ knitr::opts_chunk$set(
 library(multideconv)
 ```
 
+## **Cell type nomenclature**
+
+Every deconvolution feature is named `<method>_<signature>_<cell type>`, where the cell type comes from a fixed vocabulary. The subgroup analysis, `extract_cell_type()`, `aggregate_cell_groups()` and `compute.benchmark()` all rely on it to know which features estimate the same cell type. `get_cell_type_nomenclature()` returns this vocabulary; names given in `cells_extra` are appended at its end:
+
+```{r}
+get_cell_type_nomenclature()
+tail(get_cell_type_nomenclature(cells_extra = "Lymphocytes"), 3)
+```
+
+`compute.deconvolution()` already names its output with this nomenclature. Deconvolution results computed outside multideconv (other tools or your own signatures) often use other names for the same cell types. `standardize_celltype_colnames()` renames the cell type (the part after the last `_`) to the multideconv nomenclature, so those results can be analysed together with the multideconv ones:
+
+```{r}
+set.seed(123)
+custom = matrix(runif(15), nrow = 3,
+                dimnames = list(paste0("Sample", 1:3),
+                                c("MyMethod_MySignature_B cells", "MyMethod_MySignature_T cells CD8",
+                                  "MyMethod_MySignature_Tregs", "MyMethod_MySignature_Monocyte",
+                                  "MyMethod_MySignature_Unknown")))
+colnames(standardize_celltype_colnames(custom))
+```
+
+Cell types that are not recognised (here `Unknown`) keep their name: list them in `cells_extra`, otherwise they are discarded by `compute.deconvolution.analysis()`.
+
 ## **Cell type processing**
 
 Deconvolution analysis reduces the dimensionality and heterogeneity of the deconvolution results. It uses the cell type processing algorithm described in the paper [Hurtado et al., 2025](https://www.biorxiv.org/content/10.1101/2025.04.29.651220v2.article-info). It returns the cell type subgroups composition and the reduced deconvolution matrix, saved in the `Results/` directory.
@@ -69,7 +92,7 @@ If your deconvolution matrix contains non-standard cell types (see README), spec
 deconv_subgroups = compute.deconvolution.analysis(deconvolution = deconv_pseudo,
                                                   corr = 0.7,
                                                   return = TRUE,
-                                                  cells_extra = c("Mural.cells", "Myeloid.cells"),
+                                                  cells_extra = c("Mesenchymal", "Lymphocytes"),
                                                   file_name = "Tutorial")
 ```
 
