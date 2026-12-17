@@ -56,7 +56,7 @@ Key parameters:
 - **deconvolution**: Matrix of raw deconvolution results (output of `compute.deconvolution()`)
 - **corr**: Minimum correlation threshold to group features
 - **return**: Whether to return results and save output files to the `Results/` directory
-- **batch**: Optional factor vector of cohort/batch labels (see section below on batch correction)
+- **batch**: Optional factor vector of cohort/batch labels (see the [Handling batch effects](a6_batch_effects.html) article)
 
 ```{r, message=FALSE}
 deconv_bulk = multideconv::deconv_bulk
@@ -115,63 +115,7 @@ m2_subgroups = extract_cell_type(deconv_subgroups, cell_type = "Macrophages.M2",
 colnames(m2_subgroups)
 ```
 
-The output is a data frame with the same samples (rows) as the input, so it can be used directly in other analyses. Cell types that are not in the nomenclature (custom signatures, or groups made with `aggregate_cell_groups()`) are given in `cells_extra`, as in `compute.deconvolution.analysis()`.
-
-## **Expression profiles of the deconvolution features**
-
-Deconvolution estimates how much of each cell type a sample contains. `compute_expression_profiles()` goes one step further and estimates which genes each cell type expresses, from the bulk expression and the estimated proportions.
-
-Bulk expression is modelled as a mixture of cell types: across samples, the expression of a gene is the sum of the proportions times the expression of the gene in each cell type. Within each method-signature combination (e.g. all `CBSX_LM22_*` features), the function regresses the bulk expression of each gene on the proportions with non-negative least squares, which gives the expression of the gene in each cell type. The fit uses all the samples together, so there is **one profile per cell type for the whole cohort**, not one per sample.
-
-Inputs:
-
-- **expression**: bulk expression, genes as rows and samples as columns, on a **linear scale** (e.g. TPM, not log-transformed).
-- **deconvolution**: the raw deconvolution of the same samples (matched by sample name).
-- **subgroups** (optional): the output of `compute.deconvolution.analysis()`. Each subgroup gets the gene-wise median of the profiles of its members, as its abundance is the median of their estimates; features that joined no subgroup keep their own profile.
-
-Each method-signature combination needs more samples than cell types (e.g. more than 22 for LM22); otherwise the function warns that the profiles are not unique. Here we use the 30 samples of `raw_counts` (Mariathasan et al.), normalised to TPM:
-
-```{r, message=FALSE}
-tpm = ADImpute::NormalizeTPM(multideconv::raw_counts, log = FALSE)
-deconv_tpm = deconv_bulk[colnames(tpm), ]
-
-# One profile per raw method-signature feature
-profiles = compute_expression_profiles(tpm, deconv_tpm)
-dim(profiles) # genes x features of deconv_tpm
-
-# One profile per feature of the subgrouped matrix
-profiles_subgroups = compute_expression_profiles(tpm, deconv_tpm, subgroups = deconv_subgroups)
-dim(profiles_subgroups) # genes x features of deconv_subgroups[["Deconvolution matrix"]]
-```
-
-The output is a matrix with genes as rows and deconvolution features as columns, so `extract_cell_type()` selects the profiles of one cell type:
-
-```{r}
-m2_profiles = extract_cell_type(profiles_subgroups, cell_type = "Macrophages.M2")
-round(head(m2_profiles[, 1:4]), 1)
-```
-
-**NOTE:** the whole bulk expression is explained by the cell types of each signature. For signatures without tumour or stromal cell types (e.g. LM22), expression coming from those cells is assigned to the cell types the signature has. Interpret the profiles of such signatures with this in mind.
-
-### Pathway activities of the expression profiles
-
-An expression profile can be scored like any expression sample. `compute_profile_pathways()` estimates pathway activities in one or more profiles with the univariate linear model (ULM) of [decoupleR](https://saezlab.github.io/decoupleR/) [@badia2022decoupler], by default with the 14 PROGENy pathways [@schubert2018progeny]. For each pathway, ULM regresses the profile (log2(TPM + 1)) on the weights of the pathway's responsive genes; the score is the t-value of the slope (> 0: the profile is higher in the genes that go up with the pathway). P-values are adjusted with Benjamini-Hochberg across the pathways of each profile.
-
-Without `network`, the function downloads the human PROGENy network with `decoupleR::get_progeny()` (it needs the OmnipathR package and an internet connection). Here we give it a local copy of the PROGENy network (500 responsive genes per pathway with their weights), and score two M2 macrophage subgroups:
-
-```{r, message=FALSE, fig.width=8, fig.height=4, fig.alt="Bar plots of the PROGENy pathway ULM scores of the expression profiles of two M2 macrophage subgroups"}
-# remotes::install_github("saezlab/decoupleR") # if needed (no longer in Bioconductor)
-progeny = read.csv("Results/Pathways_collection_PROGENy.csv", row.names = 1)
-
-m2_pathways = compute_profile_pathways(m2_profiles,
-                                       features = c("Macrophages.M2_Subgroup.2", "Macrophages.M2_Subgroup.3"),
-                                       network = progeny)
-head(m2_pathways)
-```
-
-The output has one row per profile and pathway (`Score`, `p_value`, `p_adj`); the plot shows one panel per profile, with the pathways in the same order. Add `file_name` to save it in `Results/`.
-
-**NOTE:** `compute_profile_pathways()` replaces `compute.subgroup.pathways()`, which is deprecated: instead of correlating the abundance of each subgroup across samples with bulk pathway activities, it scores the expression profile of the subgroup itself.
+The output is a data frame with the same samples (rows) as the input, so it can be used directly in other analyses. It also works on the expression profiles of the features (see the [Cell type expression profiles](a4_expression_profiles.html) article). Cell types that are not in the nomenclature (custom signatures, or groups made with `aggregate_cell_groups()`) are given in `cells_extra`, as in `compute.deconvolution.analysis()`.
 
 ## **Aggregating cell types into groups**
 
@@ -198,7 +142,7 @@ A group name can be a cell type of the nomenclature (`Myeloid.cells`) or a new n
 
 The returned matrix is a deconvolution matrix as any other, so it can be given to `compute.deconvolution.analysis()` if you want the groups to be analysed too. They are then treated as one more cell type.
 
-**IMPORTANT:** group names that are not in the nomenclature (here `Lymphocytes`) must be listed in `cells_extra`, otherwise these groups are **discarded** by `compute.deconvolution.analysis()` (and by `compute.benchmark()` and `prepare_multideconv_folds()`). If in doubt, list all your group names: the ones already in the nomenclature are simply ignored. `aggregate_cell_groups()` prints this reminder after the summed cell types.
+**IMPORTANT:** group names that are not in the nomenclature (here `Lymphocytes`) must be listed in `cells_extra`, otherwise these groups are **discarded** by `compute.deconvolution.analysis()` (and by `compute.benchmark()` and `pipeML::prepare_multideconv_folds()`). If in doubt, list all your group names: the ones already in the nomenclature are simply ignored. `aggregate_cell_groups()` prints this reminder after the summed cell types.
 
 ```{r, message=FALSE}
 groups = list(Myeloid.cells = myeloid$Myeloid.cells,
@@ -225,32 +169,6 @@ deconv_new_subgroups = replicate_deconvolution_subgroups(deconv_subgroups_groups
 
 **NOTE:** A group can list cell types of different levels of detail, because each signature reports its own. Check the printed lines: within one method-signature combination the summed cell types must not overlap (a cell type together with its own subtypes would be counted twice).
 
-## **Handling batch effects (multiple cohorts)**
-
-When your samples come from multiple cohorts or batches, simple Pearson/Spearman correlations can be confounded by cohort structure. `compute.deconvolution.analysis()` accepts a `batch` argument that switches the internal correlation to **partial correlation**, controlling for cohort membership in the correlations used to build the subgroups.
-
-The `batch` vector must be a factor or character vector with one label per sample, in the same order as the rows of the deconvolution matrix.
-
-```{r, eval = FALSE}
-# Example: 'cohort' has one label per sample ("CohortA" / "CohortB"), in the same order as rownames(deconv_bulk)
-cohort <- c(rep("CohortA", 96), rep("CohortB", 96))
-
-deconv_subgroups_batch = compute.deconvolution.analysis(
-  deconvolution = deconv_bulk,
-  corr          = 0.7,
-  batch         = cohort,
-  file_name     = "Tutorial_batch",
-  return        = TRUE
-)
-```
-
-When `batch` is supplied:
-
-- Correlations between features are **partial correlations** that remove the batch effect (via `ppcor::pcor.test()`, with one indicator per batch).
-- Subgroups are built from these partial correlations, so inter-cohort differences do not inflate feature similarity.
-
-This approach is recommended whenever samples originate from distinct studies, sequencing runs, or processing pipelines, as it prevents cohort-specific signals from being mistaken for biologically meaningful co-variation.
-
 ## **Replicate deconvolution subgroups in an independent set**
 
 Cell subgroup identification through deconvolution is cohort-specific, as it relies on correlation patterns across samples. This means that subgroup definitions may vary across different splits or datasets. If you aim to replicate the same subgroups identified in one dataset onto another (e.g., for model validation), you can use the following function.
@@ -268,3 +186,5 @@ deconv_subgroups = compute.deconvolution.analysis(deconvolution = deconv_1,
 deconv_subgroups_replicate = replicate_deconvolution_subgroups(deconv_subgroups,
                                                                deconv_2)
 ```
+
+To use the subgroups as features of machine learning models, they must be learned on the training samples only. `pipeML::prepare_multideconv_folds()` does this inside each cross-validation fold: see the [Machine learning workflows](a7_machine_learning.html) article.

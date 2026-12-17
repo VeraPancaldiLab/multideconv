@@ -16,25 +16,31 @@ navbar:
     articles:
       text: Articles
       menu:
-      - text: "Deconvolution with default methods"
+      - text: "Cell-type deconvolution"
         href: articles/a1_deconvolution.html
+      - text: "scRNA-seq deconvolution"
+        href: articles/a2_single_cell.html
       - text: "Cell type subgroup analysis"
-        href: articles/a2_subgroups.html
-      - text: "Single-cell deconvolution"
-        href: articles/a3_single_cell.html
-      - text: "Pseudo-bulk profiles and benchmarking"
-        href: articles/a4_benchmark.html
+        href: articles/a3_subgroups.html
+      - text: "Cell type expression profiles"
+        href: articles/a4_expression_profiles.html
+      - text: "Cell types signatures"
+        href: articles/a5_signatures.html
+      - text: "Handling batch effects"
+        href: articles/a6_batch_effects.html
       - text: "Machine learning workflows"
-        href: articles/a5_machine_learning.html
+        href: articles/a7_machine_learning.html
 
 articles:
 - title: "Tutorial"
   contents:
   - a1_deconvolution
-  - a2_subgroups
-  - a3_single_cell
-  - a4_benchmark
-  - a5_machine_learning
+  - a2_single_cell
+  - a3_subgroups
+  - a4_expression_profiles
+  - a5_signatures
+  - a6_batch_effects
+  - a7_machine_learning
 
 reference:
 - title: Main
@@ -48,12 +54,6 @@ reference:
   - compute_expression_profiles
   - compute_profile_pathways
   - replicate_deconvolution_subgroups
-  - prepare_multideconv_folds
-- title: Deprecated
-  desc: >
-    Functions kept for backwards compatibility, to be removed in a future version
-  contents:
-  - compute.subgroup.pathways
 - title: Benchmarking
   desc: >
     Public benchmarking workflow

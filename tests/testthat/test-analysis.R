@@ -199,8 +199,3 @@ test_that("compute_profile_pathways scores the pathways of each profile", {
   profiles_const <- cbind(profiles, C = 1)
   expect_warning(compute_profile_pathways(profiles_const, network = network, plot = FALSE), "same value")
 })
-
-test_that("compute.subgroup.pathways is deprecated", {
-  w <- capture_warnings(try(compute.subgroup.pathways(list()), silent = TRUE))
-  expect_true(any(grepl("deprecated", w)))
-})

@@ -36,6 +36,7 @@ get_cell_type_nomenclature <- function(cells_extra = NULL) {
 #' standardized_mat <- standardize_celltype_colnames(mat)
 #'
 #'
+#' @importFrom stats setNames
 #' @export
 #' 
 standardize_celltype_colnames <- function(mat) {
@@ -697,7 +698,7 @@ remove_low_variance <- function(data, cv_thr = 0.1) {
 #'   function prints them as a reminder):
 #'
 #'   - **`cells_extra`**: group names that are not in the nomenclature (e.g. `Lymphocytes`) must be given in
-#'     `cells_extra` to [compute.deconvolution.analysis()], [compute.benchmark()] and [prepare_multideconv_folds()],
+#'     `cells_extra` to [compute.deconvolution.analysis()], [compute.benchmark()] and `pipeML::prepare_multideconv_folds()`,
 #'     otherwise these groups are discarded. Listing all the group names in `cells_extra` is always safe: names
 #'     that are already in the nomenclature (e.g. `Myeloid.cells`) are ignored there.
 #'   - **New cohorts**: before [replicate_deconvolution_subgroups()], aggregate the same groups in the new
@@ -753,7 +754,7 @@ aggregate_cell_groups = function(deconvolution, cell_groups, min_types = 2, verb
 
   if(verbose){
     cat("\nTo use the aggregated matrix in other functions:\n")
-    if(length(new_groups) > 0) cat("  - compute.deconvolution.analysis(), compute.benchmark(), prepare_multideconv_folds(): add cells_extra = ", paste(deparse(new_groups), collapse = ""), ", otherwise these groups are discarded\n", sep = "")
+    if(length(new_groups) > 0) cat("  - compute.deconvolution.analysis(), compute.benchmark(), pipeML::prepare_multideconv_folds(): add cells_extra = ", paste(deparse(new_groups), collapse = ""), ", otherwise these groups are discarded\n", sep = "")
     cat("  - replicate_deconvolution_subgroups(): aggregate the same groups in the new cohort first, otherwise their features are set to NA\n")
   }
 
@@ -982,9 +983,6 @@ compute_expression_profiles = function(expression, deconvolution, subgroups = NU
 #' (> 0: the profile is higher in the genes that go up with the pathway). P-values are adjusted with
 #' Benjamini-Hochberg across the pathways of each profile. Profiles are log2(x + 1)-transformed first (`log = TRUE`),
 #' as expression-based scores are computed on log-transformed expression.
-#'
-#' This function replaces [compute.subgroup.pathways()]: instead of correlating the abundance of each feature
-#' across samples with bulk pathway activities, it scores the expression profile of the feature itself.
 #'
 #' @param profiles Matrix with genes as rows and profiles as columns, on a linear scale (e.g. the output of
 #'   [compute_expression_profiles()], or of [extract_cell_type()] on it).
@@ -2772,305 +2770,4 @@ stratified_sample_cells <- function(SCData, SCData_metadata, cell_label, n_cells
   counts <- SCData[, sampled_cell_names]
 
   return(list(Counts = counts, Metadata = metadata))
-}
-
-#' Prepare folds for multideconv cross-validation with processed training and test data
-#'
-#' This function processes a dataset for k-fold cross-validation using the multideconv framework.
-#' For each fold, it generates training and test datasets by computing deconvolution subgroups features from the deconvolution matrix.
-#' It also processes the entire dataset once to provide a final processed training set.
-#'
-#' @param data A data frame of deconvolution features (samples x features) plus the outcome, as given by pipeML:
-#'   a `target` column (classification) or `time` and `event` columns (survival). The outcome columns are not used
-#'   to compute the subgroups; they are added back to the returned data.
-#' @param folds A list of integer vectors indicating row indices for the training set in each fold. The test set is implicitly defined as the complement.
-#' @param bestune Optional tuning object; when provided, folds are skipped and full-data processing is returned.
-#' @param ncores Number of CPU cores for parallel fold processing.
-#' @param cells_extra Optional character vector of additional cell labels to include.
-#' @param corr Minimum correlation threshold passed to [compute.deconvolution.analysis()].
-#' @param corr_type Correlation type passed to [compute.deconvolution.analysis()].
-#' @param zero_thr Maximum zero fraction passed to [compute.deconvolution.analysis()].
-#' @param cv_thr Minimum coefficient of variation passed to [compute.deconvolution.analysis()].
-#' @param batch Optional batch covariate passed to [compute.deconvolution.analysis()].
-#'
-#' @return
-#' - When `bestune` is `NULL` (fold mode): invisibly, a named list of processed folds, each also saved to
-#'   `Results/fold_<fold name>.rds`. Each fold contains:
-#'     \itemize{
-#'       \item \code{train_data}: Processed training data with cell group features and the outcome columns.
-#'       \item \code{test_data}: Test data projected into the learned cell group feature space (plus `time` and
-#'         `event` for survival).
-#'       \item \code{obs_test}: True class labels (or survival time/event) for the test set.
-#'       \item \code{rowIndex}: Row indices corresponding to the test set.
-#'       \item \code{fold_name}: Fold name if provided in the `folds` list.
-#'     }
-#' - When `bestune` is provided: a list with the processed feature matrix for the full dataset (including
-#'   the outcome columns), the full [compute.deconvolution.analysis()] output, and `bestune`.
-#'
-#' @details The function runs the `compute.deconvolution.analysis()` function on each fold's training set and uses the trained projection
-#' to compute the test set representation. It also runs multideconv on the full dataset to return the complete processed training set.
-#'
-#' @importFrom dplyr mutate
-#' @importFrom stats setNames
-#' @export
-#'
-prepare_multideconv_folds <- function(
-    data,
-    folds = NULL,
-    bestune = NULL,
-    ncores = NULL,
-    cells_extra = NULL,
-    corr = 0.7,
-    corr_type = "spearman",
-    zero_thr = 0.9,
-    cv_thr = 0.1,
-    batch = NULL
-) {
-
-  # Outcome columns given by pipeML in data: "target" (classification) or "time" + "event" (survival).
-  # They are removed before computing the deconvolution subgroups and added back to the returned data
-  if ("target" %in% colnames(data)) {
-    outcome_cols <- "target"
-  } else if (all(c("time", "event") %in% colnames(data))) {
-    outcome_cols <- c("time", "event")
-  } else {
-    stop("data must contain a 'target' column (classification) or 'time' and 'event' columns (survival)")
-  }
-  survival <- !identical(outcome_cols, "target")
-  outcome <- data[, outcome_cols, drop = FALSE]
-  data <- data[, setdiff(colnames(data), outcome_cols), drop = FALSE]
-
-  # -----------------------------
-  # CASE 1: bestune provided - compute full training once
-  # -----------------------------
-  if (!is.null(bestune)) {
-
-    # Compute deconvolution on full dataset
-    deconv_subgroups_final <- compute.deconvolution.analysis(
-      deconvolution = data,
-      corr = corr,
-      corr_type = corr_type,
-      zero_thr = zero_thr,
-      cv_thr = cv_thr,
-      batch = batch,
-      cells_extra = cells_extra,
-      return = FALSE,
-      verbose = FALSE
-    )
-
-    train_cell_data_final <- cbind(deconv_subgroups_final[[1]], outcome)
-
-    custom_output <- deconv_subgroups_final
-
-    return(list(train_cell_data_final, custom_output, bestune))
-  }
-
-  # -----------------------------
-  # CASE 2: bestune NOT provided - compute folds
-  # -----------------------------
-  if (is.null(folds)) stop("Provide 'folds' (a list of training row indices) or 'bestune'.")
-  if (is.null(ncores)) ncores <- max(1, parallel::detectCores() - 2)
-  cl <- parallel::makeCluster(ncores)
-  doParallel::registerDoParallel(cl)
-
-  processed_folds <- foreach::foreach(
-    i = seq_along(folds),
-    .packages = c("dplyr", "multideconv")
-  ) %dopar% {
-    cat("Starting fold", names(folds)[i], "\n")
-
-    train_idx <- folds[[i]]
-    test_idx  <- setdiff(seq_len(nrow(data)), train_idx)
-
-    # TRAIN: subgroups learned on the training samples of the fold
-    deconv_subgroups <- compute.deconvolution.analysis(
-      deconvolution = data[train_idx, , drop = FALSE],
-      corr = corr,
-      corr_type = corr_type,
-      zero_thr = zero_thr,
-      cv_thr = cv_thr,
-      batch = if (!is.null(batch)) batch[train_idx] else NULL,
-      cells_extra = cells_extra,
-      return = FALSE
-    )
-
-    train_cell_data <- cbind(deconv_subgroups[[1]], outcome[train_idx, , drop = FALSE])
-
-    # TEST: test samples projected onto the subgroups learned on the training samples
-    test_data <- replicate_deconvolution_subgroups(deconv_subgroups, data[test_idx, , drop = FALSE])
-    if (survival) test_data <- cbind(test_data, outcome[test_idx, , drop = FALSE])  # pipeML evaluates each fold with them
-
-    list(
-      train_data = train_cell_data,
-      test_data  = test_data,
-      obs_test   = if (survival) outcome[test_idx, , drop = FALSE] else outcome$target[test_idx],
-      rowIndex   = test_idx,
-      fold_name  = names(folds)[i]
-    )
-  }
-
-  parallel::stopCluster(cl)
-  unregister_dopar()
-
-  # Save each fold (pipeML reads back every Results/fold_*.rds, so drop stale files from earlier runs first)
-  ensure_results_dir()
-  file.remove(list.files("Results", pattern = "^fold_.*\\.rds$", full.names = TRUE))
-  fold_names <- if (is.null(names(folds))) paste0("Fold", seq_along(folds)) else names(folds)
-  names(processed_folds) <- fold_names
-  for (i in seq_along(processed_folds)) {
-    saveRDS(processed_folds[[i]], file = file.path("Results", paste0("fold_", fold_names[i], ".rds")))
-  }
-
-  invisible(processed_folds)
-}
-
-#' Relate Deconvolution Subgroups to Pathway Activities (deprecated)
-#'
-#' **Deprecated:** use [compute_expression_profiles()] and [compute_profile_pathways()] instead, which score the
-#' pathway activities of the expression profile of each subgroup rather than correlating its abundance with bulk
-#' pathway activities. This function still works but gives a deprecation warning and will be removed in a future
-#' version.
-#'
-#' Correlates deconvolution subgroup profiles with a pre-computed pathway
-#' activity matrix, saves one heatmap per cell type to `Results/` and returns
-#' the correlations and p-values.
-#'
-#' @param subgroups Output list from [compute.deconvolution.analysis()].
-#' @param pathways A numeric matrix or data frame with samples as rows and
-#'   pathway activities as columns. Row names must match sample identifiers in
-#'   `subgroups`.
-#' @param file_name Character prefix used when naming output PDF files.
-#' @param height,width Plot height and width in inches (passed to [ggplot2::ggsave()]). If `NULL` (default), the
-#'   size is chosen from the number of subgroups and pathways.
-#' @param par_mar Ignored; kept for backwards compatibility.
-#' @param pval P-value threshold; correlations above this are not starred.
-#' @param corr_type Correlation type, "pearson" (default) or "spearman".
-#'
-#' @return Invisibly, a list with one element per cell type, each holding `correlations` and `pvalues`
-#'   (subgroups as rows, pathways as columns). One PDF heatmap per cell type is also saved in `Results/`.
-#'
-#' @importFrom ggplot2 ggplot aes geom_tile geom_text scale_fill_gradientn
-#'   scale_x_discrete guide_colorbar labs theme_minimal theme element_text
-#'   element_blank margin ggsave
-#' @importFrom stats quantile
-#' @export
-compute.subgroup.pathways <- function(subgroups,
-                                      pathways  = NULL,
-                                      file_name = "Test",
-                                      height    = NULL,
-                                      width     = NULL,
-                                      par_mar   = c(4, 25, 5, 3),
-                                      pval      = 0.05,
-                                      corr_type = "pearson") {
-  .Deprecated(msg = paste("compute.subgroup.pathways() is deprecated and will be removed in a future version.",
-                          "Use compute_expression_profiles() and compute_profile_pathways() instead."))
-  if (!requireNamespace("WGCNA", quietly = TRUE))
-    stop("Package 'WGCNA' is required for compute.subgroup.pathways()")
-
-  if (is.null(pathways))
-    stop("Supply a pre-computed 'pathways' matrix (samples x pathways). ")
-
-  sig_label <- function(p) ifelse(p < 0.001, "***", ifelse(p < 0.01, "**", ifelse(p < 0.05, "*", "")))
-
-  subgroups_per_ct <- subgroups$`Deconvolution subgroups per cell types`
-
-  common_all <- intersect(rownames(subgroups[["Deconvolution matrix"]]), rownames(pathways))
-  if (length(common_all) < 5)
-    stop("Fewer than 5 samples in common between 'subgroups' and 'pathways' (", length(common_all),
-         "). Row names of 'pathways' must be the sample names used in the deconvolution.")
-
-  results <- list()
-
-  multi_subgroup_cts <- Filter(function(ct) {
-    m <- subgroups_per_ct[[ct]]
-    !is.null(m) && (is.data.frame(m) || is.matrix(m)) && ncol(m) > 1
-  }, names(subgroups_per_ct))
-
-  if (length(multi_subgroup_cts) == 0)
-    message("No cell type has more than one feature: nothing to compare.")
-
-  for (ct in multi_subgroup_cts) {
-
-    cells <- data.frame(subgroups_per_ct[[ct]], check.names = FALSE)
-    path  <- data.frame(pathways, check.names = FALSE)
-
-    common_samples <- intersect(rownames(cells), rownames(path))
-    if (length(common_samples) < 5) next
-    cells <- cells[common_samples, , drop = FALSE]
-    path  <- path[common_samples,  , drop = FALSE]
-
-    cells <- cells[, apply(cells, 2, var, na.rm = TRUE) > 0, drop = FALSE]
-    path  <- path[,  apply(path,  2, var, na.rm = TRUE) > 0, drop = FALSE]
-    if (ncol(cells) == 0 || ncol(path) == 0) next
-
-    cor_mat  <- WGCNA::cor(cells, path, method = corr_type)
-    pval_mat <- WGCNA::corPvalueStudent(cor_mat, nrow(cells))
-    results[[ct]] <- list(correlations = cor_mat, pvalues = pval_mat)
-
-    clean_ct   <- gsub("\\.", " ", ct)
-    clean_cols <- gsub(paste0("^", gsub("\\.", "\\\\.", ct), "_"), "", colnames(cells))
-
-    cor_df <- as.data.frame(cor_mat) %>%
-      tibble::rownames_to_column("Subgroup") %>%
-      tidyr::pivot_longer(-Subgroup, names_to = "Pathway", values_to = "Correlation")
-
-    pval_df <- as.data.frame(pval_mat) %>%
-      tibble::rownames_to_column("Subgroup") %>%
-      tidyr::pivot_longer(-Subgroup, names_to = "Pathway", values_to = "Pvalue")
-
-    plot_df <- dplyr::left_join(cor_df, pval_df, by = c("Subgroup", "Pathway")) %>%
-      dplyr::mutate(
-        Label    = sig_label(Pvalue),
-        Label    = ifelse(Pvalue <= pval, Label, ""),
-        Subgroup = factor(Subgroup, levels = rev(colnames(cells))),
-        Pathway  = factor(Pathway,  levels = colnames(path))
-      )
-
-    levels(plot_df$Subgroup) <- rev(clean_cols)
-
-    n_sub  <- length(levels(plot_df$Subgroup))
-    n_path <- length(levels(plot_df$Pathway))
-    plot_w <- if (is.null(width))  max(8, n_path * 0.55 + 3) else width
-    plot_h <- if (is.null(height)) max(4, n_sub  * 0.7  + 3) else height
-
-    p <- ggplot(plot_df, aes(x = Pathway, y = Subgroup, fill = Correlation)) +
-      geom_tile(color = "white", linewidth = 0.4) +
-      geom_text(aes(label = Label), size = 3.5, vjust = 0.75, color = "black") +
-      scale_fill_gradientn(
-        colors  = c("#2166AC", "#4393C3", "#92C5DE", "#FFFFFF", "#F4A582", "#D6604D", "#B2182B"),
-        limits  = c(-1, 1),
-        name    = paste0(tools::toTitleCase(corr_type), " r"),
-        guide   = guide_colorbar(barwidth = 0.8, barheight = 6, ticks = FALSE)
-      ) +
-      scale_x_discrete(position = "bottom") +
-      labs(
-        title   = clean_ct,
-        caption = "* p<0.05   ** p<0.01   *** p<0.001",
-        x       = NULL,
-        y       = NULL
-      ) +
-      theme_minimal(base_size = 11) +
-      theme(
-        plot.title    = element_text(face = "bold", size = 13, hjust = 0),
-        plot.caption  = element_text(size = 8, color = "grey40", hjust = 0),
-        axis.text.x   = element_text(angle = 45, hjust = 1, size = 9),
-        axis.text.y   = element_text(size = 10),
-        panel.grid    = element_blank(),
-        legend.position = "right",
-        plot.margin   = margin(6, 10, 4, 6)
-      )
-
-    if (interactive()) print(p) # Printing in a script would leave a stray Rplots.pdf
-
-    safe_name <- gsub("[^A-Za-z0-9_]", "_", ct)
-    ensure_results_dir()
-    ggsave(
-      filename = file.path("Results", paste0(file_name, "_", safe_name, ".pdf")),
-      plot     = p,
-      width    = plot_w,
-      height   = plot_h,
-      device   = "pdf"
-    )
-  }
-  invisible(results)
 }

@@ -1,8 +1,8 @@
 ---
-title: "Pseudo-bulk profiles and benchmarking"
+title: "Cell types signatures"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Pseudo-bulk profiles and benchmarking}
+  %\VignetteIndexEntry{Cell types signatures}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -78,7 +78,7 @@ knitr::include_graphics("Results/Benchmark.png")
 
 ### Benchmarking at the level of the ground truth
 
-A ground truth is often coarser than the signatures. Here it contains `Myeloid.cells`, but most signatures report macrophages, monocytes and dendritic cells separately, so only the combinations that estimate `Myeloid.cells` directly can be compared with it. `aggregate_cell_groups()` sums the cell types of each method-signature combination into the group, which makes the other combinations comparable too (see the *Cell type subgroup analysis* article):
+A ground truth is often coarser than the signatures. Here it contains `Myeloid.cells`, but most signatures report macrophages, monocytes and dendritic cells separately, so only the combinations that estimate `Myeloid.cells` directly can be compared with it. `aggregate_cell_groups()` sums the cell types of each method-signature combination into the group, which makes the other combinations comparable too (see the [Cell type subgroup analysis](a3_subgroups.html) article):
 
 ```{r, message=FALSE}
 myeloid = list(Myeloid.cells = c("Macrophages.cells", "Macrophages.M0", "Macrophages.M1", "Macrophages.M2",

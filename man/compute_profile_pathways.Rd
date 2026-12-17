@@ -63,9 +63,6 @@ the pathway's responsive genes (genes outside the pathway weigh 0), and the scor
 (> 0: the profile is higher in the genes that go up with the pathway). P-values are adjusted with
 Benjamini-Hochberg across the pathways of each profile. Profiles are log2(x + 1)-transformed first (\code{log = TRUE}),
 as expression-based scores are computed on log-transformed expression.
-
-This function replaces \code{\link[=compute.subgroup.pathways]{compute.subgroup.pathways()}}: instead of correlating the abundance of each feature
-across samples with bulk pathway activities, it scores the expression profile of the feature itself.
 }
 \examples{
 \donttest{

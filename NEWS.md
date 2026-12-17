@@ -1,8 +1,13 @@
 # multideconv (development version)
 
-## Deprecated
+## Breaking changes
 
-- `compute.subgroup.pathways()` is deprecated (it gives a warning and will be removed in a future version): use `compute_expression_profiles()` and `compute_profile_pathways()`, which score the expression profile of each subgroup instead of correlating its abundance with bulk pathway activities.
+- `prepare_multideconv_folds()` was removed: fold-aware construction of the deconvolution subgroups is now part of pipeML (`pipeML::prepare_multideconv_folds()`, given to `custom_features` of `pipeML::train_models()`), which gives the same folds, final model and test features. pipeML also computes the subgroups of new samples in `pipeML::compute_prediction()`.
+- `compute.subgroup.pathways()` was removed: use `compute_expression_profiles()` and `compute_profile_pathways()`, which score the expression profile of each subgroup instead of correlating its abundance with bulk pathway activities. The Shiny app uses them too. `WGCNA` is no longer a suggested package.
+
+## Documentation
+
+- The articles were reorganised: Cell-type deconvolution, scRNA-seq deconvolution, Cell type subgroup analysis, Cell type expression profiles (new), Cell types signatures, Handling batch effects (new) and Machine learning workflows (rewritten for the current pipeML API, with ROC/precision-recall, Kaplan-Meier, time-dependent AUC and SHAP plots on the IMvigor210 cohort).
 
 ## New features
 

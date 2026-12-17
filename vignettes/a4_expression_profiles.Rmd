@@ -1,0 +1,84 @@
+---
+title: "Cell type expression profiles"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Cell type expression profiles}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+bibliography: references.bib
+link-citations: yes
+colorlinks: yes
+biblio-style: apalike
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup}
+library(multideconv)
+```
+
+## **Expression profiles of the deconvolution features**
+
+Deconvolution estimates how much of each cell type a sample contains. `compute_expression_profiles()` goes one step further and estimates which genes each cell type expresses, from the bulk expression and the estimated proportions.
+
+This article uses the deconvolution of the bulk RNA-seq of Mariathasan et al. (`deconv_bulk`) and its cell type subgroups (see the [Cell type subgroup analysis](a3_subgroups.html) article):
+
+```{r, message=FALSE}
+deconv_bulk = multideconv::deconv_bulk
+deconv_subgroups = compute.deconvolution.analysis(deconvolution = deconv_bulk, corr = 0.7)
+```
+
+Bulk expression is modelled as a mixture of cell types: across samples, the expression of a gene is the sum of the proportions times the expression of the gene in each cell type. Within each method-signature combination (e.g. all `CBSX_LM22_*` features), the function regresses the bulk expression of each gene on the proportions with non-negative least squares, which gives the expression of the gene in each cell type. The fit uses all the samples together, so there is **one profile per cell type for the whole cohort**, not one per sample.
+
+Inputs:
+
+- **expression**: bulk expression, genes as rows and samples as columns, on a **linear scale** (e.g. TPM, not log-transformed).
+- **deconvolution**: the raw deconvolution of the same samples (matched by sample name).
+- **subgroups** (optional): the output of `compute.deconvolution.analysis()`. Each subgroup gets the gene-wise median of the profiles of its members, as its abundance is the median of their estimates; features that joined no subgroup keep their own profile.
+
+Each method-signature combination needs more samples than cell types (e.g. more than 22 for LM22); otherwise the function warns that the profiles are not unique. Here we use the 30 samples of `raw_counts` (Mariathasan et al.), normalised to TPM:
+
+```{r, message=FALSE}
+tpm = ADImpute::NormalizeTPM(multideconv::raw_counts, log = FALSE)
+deconv_tpm = deconv_bulk[colnames(tpm), ]
+
+# One profile per raw method-signature feature
+profiles = compute_expression_profiles(tpm, deconv_tpm)
+dim(profiles) # genes x features of deconv_tpm
+
+# One profile per feature of the subgrouped matrix
+profiles_subgroups = compute_expression_profiles(tpm, deconv_tpm, subgroups = deconv_subgroups)
+dim(profiles_subgroups) # genes x features of deconv_subgroups[["Deconvolution matrix"]]
+```
+
+The output is a matrix with genes as rows and deconvolution features as columns, so `extract_cell_type()` selects the profiles of one cell type:
+
+```{r}
+m2_profiles = extract_cell_type(profiles_subgroups, cell_type = "Macrophages.M2")
+round(head(m2_profiles[, 1:4]), 1)
+```
+
+**NOTE:** the whole bulk expression is explained by the cell types of each signature. For signatures without tumour or stromal cell types (e.g. LM22), expression coming from those cells is assigned to the cell types the signature has. Interpret the profiles of such signatures with this in mind.
+
+## **Pathway activities of the expression profiles**
+
+An expression profile can be scored like any expression sample. `compute_profile_pathways()` estimates pathway activities in one or more profiles with the univariate linear model (ULM) of [decoupleR](https://saezlab.github.io/decoupleR/) [@badia2022decoupler], by default with the 14 PROGENy pathways [@schubert2018progeny]. For each pathway, ULM regresses the profile (log2(TPM + 1)) on the weights of the pathway's responsive genes; the score is the t-value of the slope (> 0: the profile is higher in the genes that go up with the pathway). P-values are adjusted with Benjamini-Hochberg across the pathways of each profile.
+
+Without `network`, the function downloads the human PROGENy network with `decoupleR::get_progeny()` (it needs the OmnipathR package and an internet connection). Here we give it a local copy of the PROGENy network (500 responsive genes per pathway with their weights), and score two M2 macrophage subgroups:
+
+```{r, message=FALSE, fig.width=8, fig.height=4, fig.alt="Bar plots of the PROGENy pathway ULM scores of the expression profiles of two M2 macrophage subgroups"}
+# remotes::install_github("saezlab/decoupleR") # if needed (no longer in Bioconductor)
+progeny = read.csv("Results/Pathways_collection_PROGENy.csv", row.names = 1)
+
+m2_pathways = compute_profile_pathways(m2_profiles,
+                                       features = c("Macrophages.M2_Subgroup.2", "Macrophages.M2_Subgroup.3"),
+                                       network = progeny)
+head(m2_pathways)
+```
+
+The output has one row per profile and pathway (`Score`, `p_value`, `p_adj`); the plot shows one panel per profile, with the pathways in the same order. Add `file_name` to save it in `Results/`.

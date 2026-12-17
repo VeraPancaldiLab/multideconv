@@ -8,16 +8,11 @@ An integrative pipeline for combining first and second generation cell
 type deconvolution results
 
 <!-- badges: start -->
-
 <!-- badges: end -->
-
 <p align="center">
-
 <img src="man/figures/overview.png?raw=true"/>
 </p>
-
 <p align="center">
-
 <em>Figure 1. A schematic overview of the `multideconv` pipeline</em>
 </p>
 
@@ -58,6 +53,48 @@ pak::pkg_install(c("bioc/DeconRNASeq", "omnideconv/DWLS"))
 
 DeconRNASeq was removed from Bioconductor (release 3.22), so it is
 installed from Bioconductor’s GitHub mirror.
+
+## Tutorials
+
+Step-by-step articles are available on the [package
+website](https://VeraPancaldiLab.github.io/multideconv/articles/multideconv.html):
+
+1.  [Cell-type
+    deconvolution](https://VeraPancaldiLab.github.io/multideconv/articles/a1_deconvolution.html):
+    first-generation methods and the built-in signatures
+    (`compute.deconvolution()`).
+2.  [scRNA-seq
+    deconvolution](https://VeraPancaldiLab.github.io/multideconv/articles/a2_single_cell.html):
+    metacells and second-generation methods with a single-cell reference
+    (`create_metacells()`, `compute.deconvolution(sc_deconv = TRUE)`).
+3.  [Cell type subgroup
+    analysis](https://VeraPancaldiLab.github.io/multideconv/articles/a3_subgroups.html):
+    cell type nomenclature, subgroups, extracting a cell type,
+    aggregating cell types into groups and replicating the subgroups in
+    a new cohort (`get_cell_type_nomenclature()`,
+    `standardize_celltype_colnames()`,
+    `compute.deconvolution.analysis()`, `extract_cell_type()`,
+    `aggregate_cell_groups()`, `replicate_deconvolution_subgroups()`).
+4.  [Cell type expression
+    profiles](https://VeraPancaldiLab.github.io/multideconv/articles/a4_expression_profiles.html):
+    gene expression profile of each deconvolution feature and its
+    pathway activities (`compute_expression_profiles()`,
+    `compute_profile_pathways()`).
+5.  [Cell types
+    signatures](https://VeraPancaldiLab.github.io/multideconv/articles/a5_signatures.html):
+    pseudo-bulk profiles, new signatures from single-cell data and
+    benchmarking (`create_sc_pseudobulk()`, `create_sc_signatures()`,
+    `compute.benchmark()`).
+6.  [Handling batch
+    effects](https://VeraPancaldiLab.github.io/multideconv/articles/a6_batch_effects.html):
+    subgroups across several cohorts
+    (`compute.deconvolution.analysis(batch = )`).
+7.  [Machine learning
+    workflows](https://VeraPancaldiLab.github.io/multideconv/articles/a7_machine_learning.html):
+    leakage-free classification and survival models on the subgroups
+    with [pipeML](https://github.com/VeraPancaldiLab/pipeML), whose
+    `prepare_multideconv_folds()` learns the subgroups inside each
+    cross-validation fold.
 
 ## General usage
 
@@ -122,7 +159,13 @@ For processing the deconvolution features obtained from
 processed_deconvolution = compute.deconvolution.analysis(deconvolution, corr = 0.7, return = T)
 ```
 
-Users can also run second-generation deconvolution methods using their single cell data, by setting `sc_deconv = TRUE` in `compute.deconvolution()`. `sc_matrix` is the single-cell count matrix (genes x cells), `sc_metadata` its cell metadata, and `cell_label` / `sample_label` the metadata columns with the cell type and the sample of each cell. Use `methods = character(0)` to run only the single-cell methods.
+Users can also run second-generation deconvolution methods using their
+single cell data, by setting `sc_deconv = TRUE` in
+`compute.deconvolution()`. `sc_matrix` is the single-cell count matrix
+(genes x cells), `sc_metadata` its cell metadata, and `cell_label` /
+`sample_label` the metadata columns with the cell type and the sample of
+each cell. Use `methods = character(0)` to run only the single-cell
+methods.
 
 ``` r
 deconv_sc = compute.deconvolution(raw_counts, normalized = TRUE, methods = character(0), sc_deconv = TRUE, sc_matrix = sc_object, sc_metadata = sc_metadata, methods_sc = c("BayesPrism", "MuSic", "SCDC"), cell_label = "cell_type", sample_label = "sample", name_sc_signature = "MyReference", workers = 4)
@@ -130,8 +173,10 @@ deconv_sc = compute.deconvolution(raw_counts, normalized = TRUE, methods = chara
 
 ## Shiny app
 
-`multideconv` includes an interactive Shiny app with four tabs:
-**Welcome**, **Deconvolution**, **Analysis**, and **Benchmark**.
+`multideconv` includes an interactive Shiny app with five tabs:
+**Welcome**, **Deconvolution**, **Analysis**, **Profiles & Pathways**
+(expression profiles of the cell type features and their PROGENy pathway
+activities) and **Benchmark**.
 
 ### For non-coding users (recommended)
 
@@ -140,12 +185,12 @@ repository: **`launch_app.R`**.
 
 **Option A — RStudio:**
 
-1. Open the `multideconv` folder and double-click `multideconv.Rproj`
-   to open the project in RStudio.
-2. In the *Files* panel, click `launch_app.R` to open it.
-3. Click the **Source** button (top-right of the editor).
-4. The app opens automatically in your browser at
-   `http://127.0.0.1:3838`.
+1.  Open the `multideconv` folder and double-click `multideconv.Rproj`
+    to open the project in RStudio.
+2.  In the *Files* panel, click `launch_app.R` to open it.
+3.  Click the **Source** button (top-right of the editor).
+4.  The app opens automatically in your browser at
+    `http://127.0.0.1:3838`.
 
 **Option B — Terminal:**
 
@@ -156,8 +201,8 @@ Rscript launch_app.R
 To stop the app, press **Ctrl+C** in the console (or click the red
 **Stop** button in RStudio).
 
-> **Note:** the launcher allows uploads up to 2 GB and opens the
-> browser automatically.
+> **Note:** the launcher allows uploads up to 2 GB and opens the browser
+> automatically.
 
 ### For R users
 
@@ -174,52 +219,56 @@ own deconvolution results or signatures, please make sure to follow
 these formats. The table below lists all recognized cell type groups and
 the standardized column name suffix each group is mapped to.
 
-| Cell type group | Standardized name suffix |
-| --- | --- |
-| B cells | `B.cells` |
-| B cells — naive | `B.naive.cells` |
-| B cells — memory | `B.memory.cells` |
-| Plasma cells | `Plasma` |
-| CD4 T cells | `CD4.cells` |
-| CD4 T cells — memory activated | `CD4.memory.activated` |
-| CD4 T cells — memory resting | `CD4.memory.resting` |
-| CD4 T cells — naive | `CD4.naive` |
-| CD4 T cells — non-regulatory | `CD4.non.regulatory` |
-| CD4 T cells — regulatory (Tregs) | `CD4.regulatory` |
-| CD8 T cells | `CD8.cells` |
-| T helper cells | `T.cells.helper` |
-| T gamma-delta cells | `T.cells.gamma.delta` |
-| T cells — proliferative | `T.cells.proliferative` |
-| NK cells | `NK.cells` |
-| NK cells — activated | `NK.activated` |
-| NK cells — resting | `NK.resting` |
-| NKT cells | `NKT.cells` |
-| Myeloid cells (generic) | `Myeloid.cells` |
-| Monocytes | `Monocytes` |
-| Neutrophils | `Neutrophils` |
-| Eosinophils | `Eosinophils` |
-| Basophils | `Basophils` |
-| Mast cells | `Mast.cells` |
-| Mast cells — activated | `Mast.activated.cells` |
-| Mast cells — resting | `Mast.resting.cells` |
-| Macrophages (generic) | `Macrophages.cells` |
-| Macrophages M0 | `Macrophages.M0` |
-| Macrophages M1 | `Macrophages.M1` |
-| Macrophages M2 | `Macrophages.M2` |
-| Dendritic cells (generic) | `Dendritic.cells` |
-| Dendritic cells — activated | `Dendritic.activated.cells` |
-| Dendritic cells — resting | `Dendritic.resting.cells` |
+| Cell type group                      | Standardized name suffix       |
+|--------------------------------------|--------------------------------|
+| B cells                              | `B.cells`                      |
+| B cells — naive                      | `B.naive.cells`                |
+| B cells — memory                     | `B.memory.cells`               |
+| Plasma cells                         | `Plasma`                       |
+| CD4 T cells                          | `CD4.cells`                    |
+| CD4 T cells — memory activated       | `CD4.memory.activated`         |
+| CD4 T cells — memory resting         | `CD4.memory.resting`           |
+| CD4 T cells — naive                  | `CD4.naive`                    |
+| CD4 T cells — non-regulatory         | `CD4.non.regulatory`           |
+| CD4 T cells — regulatory (Tregs)     | `CD4.regulatory`               |
+| CD8 T cells                          | `CD8.cells`                    |
+| T helper cells                       | `T.cells.helper`               |
+| T gamma-delta cells                  | `T.cells.gamma.delta`          |
+| T cells — proliferative              | `T.cells.proliferative`        |
+| NK cells                             | `NK.cells`                     |
+| NK cells — activated                 | `NK.activated`                 |
+| NK cells — resting                   | `NK.resting`                   |
+| NKT cells                            | `NKT.cells`                    |
+| Myeloid cells (generic)              | `Myeloid.cells`                |
+| Monocytes                            | `Monocytes`                    |
+| Neutrophils                          | `Neutrophils`                  |
+| Eosinophils                          | `Eosinophils`                  |
+| Basophils                            | `Basophils`                    |
+| Mast cells                           | `Mast.cells`                   |
+| Mast cells — activated               | `Mast.activated.cells`         |
+| Mast cells — resting                 | `Mast.resting.cells`           |
+| Macrophages (generic)                | `Macrophages.cells`            |
+| Macrophages M0                       | `Macrophages.M0`               |
+| Macrophages M1                       | `Macrophages.M1`               |
+| Macrophages M2                       | `Macrophages.M2`               |
+| Dendritic cells (generic)            | `Dendritic.cells`              |
+| Dendritic cells — activated          | `Dendritic.activated.cells`    |
+| Dendritic cells — resting            | `Dendritic.resting.cells`      |
 | Dendritic cells — plasmacytoid (pDC) | `Dendritic.plasmacytoid.cells` |
-| Cancer / malignant cells | `Cancer` |
-| Epithelial cells | `Epithelial` |
-| Endothelial cells | `Endothelial` |
-| Fibroblasts | `Fibroblasts` |
-| Cancer-associated fibroblasts (CAF) | `CAF` |
-| Pericytes | `Pericytes` |
-| Mural cells | `Mural.cells` |
-| Myocytes | `Myocytes` |
+| Cancer / malignant cells             | `Cancer`                       |
+| Epithelial cells                     | `Epithelial`                   |
+| Endothelial cells                    | `Endothelial`                  |
+| Fibroblasts                          | `Fibroblasts`                  |
+| Cancer-associated fibroblasts (CAF)  | `CAF`                          |
+| Pericytes                            | `Pericytes`                    |
+| Mural cells                          | `Mural.cells`                  |
+| Myocytes                             | `Myocytes`                     |
 
-Each output column is prefixed by `<method>_<signature>_` followed by the suffix above. Unrecognized cell types are kept as-is under the `extra` group and will be discarded during `compute.deconvolution.analysis()` unless passed via `cells_extra`. The full list is also available in R with `get_cell_type_nomenclature()`.
+Each output column is prefixed by `<method>_<signature>_` followed by
+the suffix above. Unrecognized cell types are kept as-is under the
+`extra` group and will be discarded during
+`compute.deconvolution.analysis()` unless passed via `cells_extra`. The
+full list is also available in R with `get_cell_type_nomenclature()`.
 
 ## How to add cell types other than the ones present in the nomenclature?
 
@@ -238,7 +287,11 @@ exactly the name of your cells in your deconvolution matrix!
 
 ## How to aggregate cell types into groups?
 
-Signatures do not describe cell types with the same level of detail (e.g. `Macrophages.M1`, `Macrophages.M2` and `Monocytes` in one signature, `Myeloid.cells` in another). To compare them at the same level, you can optionally run `aggregate_cell_groups()` on the output of `compute.deconvolution()`:
+Signatures do not describe cell types with the same level of detail
+(e.g. `Macrophages.M1`, `Macrophages.M2` and `Monocytes` in one
+signature, `Myeloid.cells` in another). To compare them at the same
+level, you can optionally run `aggregate_cell_groups()` on the output of
+`compute.deconvolution()`:
 
 ``` r
 groups = list(Myeloid.cells = c("Macrophages.cells", "Macrophages.M0", "Macrophages.M1", "Macrophages.M2", "Monocytes", "Dendritic.cells"),
@@ -246,12 +299,21 @@ groups = list(Myeloid.cells = c("Macrophages.cells", "Macrophages.M0", "Macropha
 deconvolution_groups = aggregate_cell_groups(deconvolution, cell_groups = groups)
 ```
 
-For every method-signature combination with at least two cell types of the group, a new feature `<method>_<signature>_<group>` with their sum is added, and the function prints which cell types were summed in each combination. The original features are kept, and combinations that already estimate the group are left as they are.
+For every method-signature combination with at least two cell types of
+the group, a new feature `<method>_<signature>_<group>` with their sum
+is added, and the function prints which cell types were summed in each
+combination. The original features are kept, and combinations that
+already estimate the group are left as they are.
 
-The result is a deconvolution matrix as any other, but remember two things when you use it afterwards:
+The result is a deconvolution matrix as any other, but remember two
+things when you use it afterwards:
 
-- In `compute.deconvolution.analysis()`, `compute.benchmark()` and `prepare_multideconv_folds()`, pass the group names that are not in the nomenclature (here `Lymphocytes`) via `cells_extra`, otherwise these groups are discarded.
-- Before `replicate_deconvolution_subgroups()`, aggregate the same groups in the new cohort, otherwise their features are set to `NA`.
+- In `compute.deconvolution.analysis()`, `compute.benchmark()` and
+  `pipeML::prepare_multideconv_folds()`, pass the group names that are
+  not in the nomenclature (here `Lymphocytes`) via `cells_extra`,
+  otherwise these groups are discarded.
+- Before `replicate_deconvolution_subgroups()`, aggregate the same
+  groups in the new cohort, otherwise their features are set to `NA`.
 
 ## How to add other signatures?
 

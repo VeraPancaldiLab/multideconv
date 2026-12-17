@@ -27,8 +27,8 @@ shiny::runApp('inst/shiny', host='127.0.0.1', port=3838)
 
 - `R-CMD-check.yaml` fails on any **WARNING**. A roxygen block without a regenerated `.Rd` (forgetting `devtools::document()`) produces "Undocumented code objects" and fails CI.
 - `pkgdown.yaml` fails if any documented topic is missing from the `reference:` index in `_pkgdown.yml`. Every new exported/documented function must be added there (sections: Main, Benchmarking, Single cell functions, Helpers = exported helpers, Internal = not exported, Package Data) or marked `@keywords internal`.
-- Exported functions (15): `compute.deconvolution`, `compute.deconvolution.analysis`, `aggregate_cell_groups`, `extract_cell_type`, `compute_expression_profiles`, `compute_profile_pathways`, `replicate_deconvolution_subgroups`, `compute.benchmark`, `compute.subgroup.pathways`, `prepare_multideconv_folds`, `create_metacells`, `create_sc_pseudobulk`, `create_sc_signatures`, `get_cell_type_nomenclature`, `standardize_celltype_colnames`. Every other function is tagged `@keywords internal` (`.onLoad` uses `@noRd`); new internal functions must be too. Every `@param` must be documented, otherwise R CMD check warns (`devtools::check_man()` catches it quickly).
-- Non-package files at top level must be listed in `.Rbuildignore` (CLAUDE.md, Results, Rplots.pdf, launch_app.R, .vscode, .claude, pypath_log, omnipathr-log, ...). Do not ignore `vignettes/Results/`: the a4 vignette embeds `vignettes/Results/Benchmark.png`.
+- Exported functions (13): `compute.deconvolution`, `compute.deconvolution.analysis`, `aggregate_cell_groups`, `extract_cell_type`, `compute_expression_profiles`, `compute_profile_pathways`, `replicate_deconvolution_subgroups`, `compute.benchmark`, `create_metacells`, `create_sc_pseudobulk`, `create_sc_signatures`, `get_cell_type_nomenclature`, `standardize_celltype_colnames`. Every other function is tagged `@keywords internal` (`.onLoad` uses `@noRd`); new internal functions must be too. Every `@param` must be documented, otherwise R CMD check warns (`devtools::check_man()` catches it quickly).
+- Non-package files at top level must be listed in `.Rbuildignore` (CLAUDE.md, Results, Rplots.pdf, launch_app.R, .vscode, .claude, pypath_log, omnipathr-log, ...). Do not ignore `vignettes/Results/`: the a5 article embeds `vignettes/Results/Benchmark.png` and the a7 article the `ML_*.png` figures.
 
 ## Installation
 
@@ -53,7 +53,7 @@ All functions live in a single file: `R/cell_deconvolution.R` (~3,000 lines). Th
    - `doParallel = TRUE` with `workers = NULL` uses `detectCores() - 1`.
 2. **`compute.deconvolution.analysis()`** — removes zero-heavy features (`zero_thr`) and features that barely vary (`cv_thr`: coefficient of variation sd/mean below 0.1, each feature judged on its own so rare cell types are not penalised), splits by cell type (`compute.cell.types()`), then groups the features of each cell type by complete-linkage hierarchical clustering of their correlations (`compute_subgroups()`, correlations from `corr_subgroups()`): features form a subgroup only if every pair correlates >= `corr` (non-significant correlations, p >= 0.05, count as 0), and each subgroup is summarised by the row median of its members. Features are sorted by name before clustering, so ties are broken the same way and the result does not depend on column order. There is no pruning step and no `seed` (`removeCorrelatedFeatures()`, `prune_thr` and `seed` were removed). With `batch`, correlations are partial correlations (`ppcor`) controlling for batch.
 3. **`replicate_deconvolution_subgroups()`** — applies the learned subgroups (median of the member features) to a new cohort, one subgroup at a time in composition order, so compositions whose members are earlier subgroups (results saved with older versions) still work. On the training data it reproduces the "Deconvolution matrix" exactly.
-4. **`prepare_multideconv_folds()`** — fold-aware feature construction for pipeML (see below).
+4. **Machine learning** — fold-aware subgroups are built by **pipeML** (`pipeML::prepare_multideconv_folds()`), not by multideconv (see below).
 5. **Single-cell workflow** — `create_metacells()` → `create_sc_pseudobulk()` / `create_sc_signatures()` → `compute.deconvolution(sc_deconv = TRUE, ...)`, which calls the internal `compute_sc_deconvolution_methods()`.
 
 ### Method Categories
@@ -76,11 +76,12 @@ All functions live in a single file: `R/cell_deconvolution.R` (~3,000 lines). Th
 - The user's `future` plan is saved and restored (`on.exit`), also on error. hdWGCNA's `MetacellsByGroups()` needs a `pca` reduction already present in the input object.
 - Metacells are built with `MetacellsByGroups(mode = "sum")` (integer summed counts) and default `k = 15`, `max_shared = 10`. `max_shared` must stay below `k`: with `max_shared = k` metacells can overlap completely and you get about one metacell per cell.
 
-### Cross-validation folds (`prepare_multideconv_folds()` ↔ pipeML)
+### Cross-validation folds (pipeML)
 
-- `folds` is a list of **training** row indices (e.g. `caret::createMultiFolds`); the test set is the complement.
-- Fold mode writes `Results/fold_<fold name>.rds` (each with `train_data`, `test_data`, `obs_test`, `rowIndex`, `fold_name`) and returns the folds invisibly. pipeML reads back **every** `Results/fold_*.rds` in alphabetical order and relies on each file's own `rowIndex`, so stale `fold_*.rds` files are deleted before writing (pipeML's survival path never deletes them). Unnamed folds are named `Fold1`, `Fold2`, ...
-- `bestune` mode returns `list(features_with_target, full_analysis_output, bestune)`.
+`prepare_multideconv_folds()` was **removed from multideconv** (user decision): it lives in pipeML (`pipeML::prepare_multideconv_folds(cells_extra, corr, corr_type, zero_thr, cv_thr, tunable)`, built on `pipeML::fold_features()`), given to `custom_features` of `pipeML::train_models()`. It calls `compute.deconvolution.analysis()` (fit, `batch` = pipeML's `batch_var`) and `replicate_deconvolution_subgroups()` (project), so these two functions must keep their arguments and output. It was checked to give the same folds, final model and test features as the old multideconv version. `pipeML::compute_prediction()` takes the **raw** deconvolution of test samples and replicates the subgroups itself. Do not reintroduce a fold function here; the a7 article documents the pipeML workflow.
+
+### Parallel workers
+
 - Workers (`doParallel`) load the **installed** multideconv, not `load_all()` code: reinstall (e.g. into a temp library via `R CMD INSTALL -l`) before testing parallel code paths.
 - Workers attach the package with `library()`, which only exposes **exported** functions. An internal function called inside a `%dopar%` body must be passed with `.export = "<name>"` (as in `computeCBSX_parallel()`, `computeDWLS_parallel()`, `computeMOMF_parallel()`), otherwise workers fail with "could not find function".
 
@@ -93,7 +94,7 @@ All functions live in a single file: `R/cell_deconvolution.R` (~3,000 lines). Th
 - `inst/signatures/` — bundled signature matrices (LM22, TIL10, CBSX-*-scRNAseq)
 - `data/` — sample datasets
 - `tests/testthat/` — test suite (small built-in data, runs in a temp dir)
-- `vignettes/` — `multideconv.Rmd` plus articles `a1_deconvolution` → `a5_machine_learning`
+- `vignettes/` — `multideconv.Rmd` plus articles, in this order (titles set by the user): `a1_deconvolution` (Cell-type deconvolution), `a2_single_cell` (scRNA-seq deconvolution), `a3_subgroups` (Cell type subgroup analysis), `a4_expression_profiles` (Cell type expression profiles), `a5_signatures` (Cell types signatures: pseudo-bulk, signatures, benchmark), `a6_batch_effects` (Handling batch effects), `a7_machine_learning` (Machine learning workflows, pipeML). Every exported function must be explained in one of them. The a7 figures (`vignettes/Results/ML_*.png`) were made offline on `deconv_bulk` with the IMvigor210 clinical data (not shipped); its code chunks are `eval = FALSE`.
 
 ### Output files
 
@@ -123,7 +124,7 @@ Subgroup names are `<CellType>_Subgroup.<i>`; there are no iterations (the old `
 - New group names (not in the vocabulary) must not contain `_` nor a vocabulary cell type name (e.g. `Cancer.cells`, `All.B.cells`): `compute.cell.types()` matches by unanchored substring, so such a feature would be counted in two cell types. This is a `stop()`.
 - Method-signature combinations are found by stripping a vocabulary cell type from the end of the column names; `cells_extra` cell types can be group members but do not define combinations.
 
-It is a **standalone, optional step after `compute.deconvolution()`** (user decision): it is not called by, and has no argument in, `compute.deconvolution.analysis()`, `replicate_deconvolution_subgroups()` or `prepare_multideconv_folds()`; the analysis output stays at 6 elements. Do not wire it into them. Its output is used like any deconvolution matrix: new group names go in `cells_extra` of the analysis/benchmark/folds, and a new cohort must be aggregated with the same groups before `replicate_deconvolution_subgroups()`.
+It is a **standalone, optional step after `compute.deconvolution()`** (user decision): it is not called by, and has no argument in, `compute.deconvolution.analysis()` or `replicate_deconvolution_subgroups()`; the analysis output stays at 6 elements. Do not wire it into them. Its output is used like any deconvolution matrix: new group names go in `cells_extra` of the analysis/benchmark (and of `pipeML::prepare_multideconv_folds()`), and a new cohort must be aggregated with the same groups before `replicate_deconvolution_subgroups()`.
 
 ### Extracting a cell type
 
@@ -137,7 +138,7 @@ It is a **standalone, optional step after `compute.deconvolution()`** (user deci
 
 `compute_profile_pathways(profiles, features = NULL, network = NULL, source = "source", target = "target", weight = "weight", minsize = 5, log = TRUE, pval = 0.05, plot = TRUE, file_name = NULL, width = 8, height = 5)` scores each profile column (genes x profiles, e.g. from `compute_expression_profiles()`) as one sample with `decoupleR::run_ulm()` (decoupleR in Suggests). `network = NULL` downloads human PROGENy top 500 with `decoupleR::get_progeny()` (needs OmnipathR + internet; the vignette passes the local `vignettes/Results/Pathways_collection_PROGENy.csv` instead). Profiles are log2(x + 1) first unless `log = FALSE` (negative values with `log = TRUE` are a `stop()`); constant profiles are dropped with a warning. Returns a long data frame `Feature, Pathway, Score, p_value, p_adj` (BH within each profile). Plot: one facet per profile (`facet_wrap(nrow = 1)`), pathways ordered by mean score across profiles, * for `p_adj < pval`; saved as `Results/Profile_pathways_<file_name>.pdf` only with `file_name`; ggplot in `attr(result, "plot")`.
 
-`compute.subgroup.pathways()` is **deprecated** (user decision): it calls `.Deprecated()` and is listed under "Deprecated" in `_pkgdown.yml`. It is still used by the Shiny app (`inst/shiny/app.R`), which therefore shows the warning. Do not remove it without asking.
+`compute.subgroup.pathways()` was **removed** (with its `WGCNA` dependency); there are no deprecated functions in the package or the reference index. The Shiny app's "Profiles & Pathways" tab uses `compute_expression_profiles()` (raw deconvolution + subgroups from the Analysis tab), optionally `extract_cell_type()`, then `compute_profile_pathways()`.
 
 ### Custom Signatures
 
@@ -149,4 +150,4 @@ Users can add `.txt` signature files to `Results/custom_signatures/`; `compute.d
 
 ## Testing
 
-`tests/testthat/` (testthat edition 3, `withr` in Suggests) covers nomenclature, preprocessing, analysis + replication, cell group aggregation (standalone, and its output through the analysis and replication), subgroup grouping (every pair in a subgroup >= `corr`, same result for any column order; same-method features are grouped like any others), replication (including subgroups built from earlier subgroups), benchmark, fold construction and CBSX skipping. Tests use the built-in datasets (`deconvolution`, `cells_groundtruth`, `raw_counts`) and run in a temporary directory; `compute.deconvolution()` tests are `skip_on_cran()`.
+`tests/testthat/` (testthat edition 3, `withr` in Suggests) covers nomenclature, preprocessing, analysis + replication, cell group aggregation (standalone, and its output through the analysis and replication), subgroup grouping (every pair in a subgroup >= `corr`, same result for any column order; same-method features are grouped like any others), replication (including subgroups built from earlier subgroups), benchmark and CBSX skipping. Tests use the built-in datasets (`deconvolution`, `cells_groundtruth`, `raw_counts`) and run in a temporary directory; `compute.deconvolution()` tests are `skip_on_cran()`.

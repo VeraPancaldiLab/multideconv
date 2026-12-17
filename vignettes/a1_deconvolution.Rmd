@@ -1,8 +1,8 @@
 ---
-title: "Deconvolution with default methods"
+title: "Cell-type deconvolution"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Deconvolution with default methods}
+  %\VignetteIndexEntry{Cell-type deconvolution}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -59,7 +59,7 @@ deconv = compute.deconvolution(raw.counts = bulk,
                                workers = 3)
 ```
 
-Once deconvolution is complete, pass the result to `compute.deconvolution.analysis()` to reduce redundancy, group correlated features into subgroups, and (optionally) correct for batch/cohort effects — see the [Cell type subgroup analysis](a2_subgroups.html) article for a full walkthrough including the `batch` parameter.
+Once deconvolution is complete, pass the result to `compute.deconvolution.analysis()` to reduce redundancy and group correlated features into subgroups: see the [Cell type subgroup analysis](a3_subgroups.html) article. If your samples come from several cohorts or batches, see [Handling batch effects](a6_batch_effects.html). If you have single-cell data of the same tissue, see [scRNA-seq deconvolution](a2_single_cell.html) for the second-generation methods, which use it as a reference.
 
 ## **Cell type signatures**
 

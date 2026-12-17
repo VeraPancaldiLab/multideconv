@@ -40,7 +40,7 @@ functions as any other deconvolution matrix. Two things are needed for the group
 function prints them as a reminder):
 \itemize{
 \item \strong{\code{cells_extra}}: group names that are not in the nomenclature (e.g. \code{Lymphocytes}) must be given in
-\code{cells_extra} to \code{\link[=compute.deconvolution.analysis]{compute.deconvolution.analysis()}}, \code{\link[=compute.benchmark]{compute.benchmark()}} and \code{\link[=prepare_multideconv_folds]{prepare_multideconv_folds()}},
+\code{cells_extra} to \code{\link[=compute.deconvolution.analysis]{compute.deconvolution.analysis()}}, \code{\link[=compute.benchmark]{compute.benchmark()}} and \code{pipeML::prepare_multideconv_folds()},
 otherwise these groups are discarded. Listing all the group names in \code{cells_extra} is always safe: names
 that are already in the nomenclature (e.g. \code{Myeloid.cells}) are ignored there.
 \item \strong{New cohorts}: before \code{\link[=replicate_deconvolution_subgroups]{replicate_deconvolution_subgroups()}}, aggregate the same groups in the new

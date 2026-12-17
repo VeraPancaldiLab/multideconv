@@ -55,7 +55,6 @@ Remotes:
 Suggests:
     testthat (>= 3.0.0),
     withr,
-    WGCNA,
     UCell,
     Seurat (>= 4.4.0),
     SummarizedExperiment,

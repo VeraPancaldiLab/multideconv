@@ -76,7 +76,7 @@ discover_dictionary_plot_files <- function(results_dir, file_name = "", previous
 
   pathway_files <- character(0)
   if (nzchar(trimws(file_name))) {
-    prefix <- paste0("^", escape_regex(trimws(file_name)), ".*\\.(pdf|png|jpg|jpeg)$")
+    prefix <- paste0("^(Profile_pathways_)?", escape_regex(trimws(file_name)), ".*\\.(pdf|png|jpg|jpeg)$")
     pathway_files <- all_files[grepl(prefix, basename(all_files), ignore.case = TRUE)]
   }
 
@@ -664,9 +664,9 @@ ui <- navbarPage(
     )
   ),
 
-  # ── Dictionary & Pathways ──────────────────────────────────────────────────
+  # ── Expression profiles & Pathways ─────────────────────────────────────────
   tabPanel(
-    HTML('<span class="glyphicon glyphicon-book"></span>&nbsp; Dictionary & Pathways'),
+    HTML('<span class="glyphicon glyphicon-book"></span>&nbsp; Profiles & Pathways'),
     value = "dictionary",
     sidebarLayout(
       sidebarPanel(
@@ -674,39 +674,43 @@ ui <- navbarPage(
         div(class = "sidebar-group",
             HTML('<span class="glyphicon glyphicon-folder-open"></span>&nbsp; Input')),
         selectInput(
-          "dict_deconv_source", "Deconvolution (subgroups)",
+          "dict_deconv_source", "Deconvolution subgroups",
           choices = c("From Analysis tab", "Upload file")
         ),
-        fileInput("dict_deconv_file", 
-                  "Upload deconvolution subgroups (from Analysis step)"),
+        fileInput("dict_deconv_file",
+                  "Upload subgroups (RDS, output of compute.deconvolution.analysis())"),
         selectInput(
-          "dict_counts_source", "Expression counts",
+          "dict_raw_source", "Raw deconvolution (used to build the subgroups)",
+          choices = c("Analysis tab input", "Example deconv_bulk", "Upload file")
+        ),
+        fileInput("dict_raw_file", "Upload raw deconvolution (samples in rows)"),
+        selectInput(
+          "dict_counts_source", "Bulk expression (same samples)",
           choices = c("Example raw_counts", "From Deconvolution tab", "Upload file")
         ),
-        fileInput("dict_counts_file", "Upload normalized counts (genes in rows)"),
+        fileInput("dict_counts_file", "Upload expression (genes in rows, linear scale)"),
         checkboxInput("dict_normalize_tpm",
                       "Normalize to TPM (if raw counts)", value = TRUE),
         tags$hr(class = "sidebar-hr"),
         div(class = "sidebar-group",
             HTML('<span class="glyphicon glyphicon-equalizer"></span>&nbsp; Parameters')),
-        checkboxInput("dict_plot_gsea",
-                      "Generate GSEA plots", value = FALSE),
+        selectInput("dict_cell_type", "Cell type",
+                    choices = c("All", setdiff(multideconv::get_cell_type_nomenclature(), "uncharacterized_cell")),
+                    selected = "Macrophages.M2"),
         tags$hr(class = "sidebar-hr"),
         div(class = "sidebar-group",
             HTML('<span class="glyphicon glyphicon-floppy-disk"></span>&nbsp; Output')),
-        textInput("dict_file_name", "Output file name", value = "ShinyDictionary"),
-        checkboxInput("dict_save_plots",
-                      "Save plots in Results/", value = FALSE),
+        textInput("dict_file_name", "Output file name", value = "Shiny"),
         br(),
         actionButton("run_dict",
-                     HTML('<span class="glyphicon glyphicon-play"></span>&nbsp; Compute Dictionary'),
+                     HTML('<span class="glyphicon glyphicon-play"></span>&nbsp; Compute Expression Profiles'),
                      class = "btn-primary"),
         br(),
         checkboxInput("run_pathways",
-                      "Also run pathway analysis", value = TRUE),
-        numericInput("pathway_height", "Plot height (inches)", value = 6, min = 2, max = 20),
-        numericInput("pathway_width", "Plot width (inches)", value = 12, min = 4, max = 30),
-        numericInput("pathway_pval", "P-value threshold", value = 0.05, min = 0.001, max = 1, step = 0.01)
+                      "Also score PROGENy pathways (needs OmnipathR and internet)", value = TRUE),
+        numericInput("pathway_height", "Plot height (inches)", value = 5, min = 2, max = 20),
+        numericInput("pathway_width", "Plot width (inches)", value = 12, min = 4, max = 60),
+        numericInput("pathway_pval", "Adjusted p-value threshold", value = 0.05, min = 0.001, max = 1, step = 0.01)
       ),
       mainPanel(
         width = 9,
@@ -716,21 +720,23 @@ ui <- navbarPage(
           verbatimTextOutput("dict_status"),
           div(class = "dl-row",
               downloadButton("download_dict_matrix",
-                             HTML('<span class="glyphicon glyphicon-download-alt"></span>&nbsp; Download Dictionary Matrix CSV')))
+                             HTML('<span class="glyphicon glyphicon-download-alt"></span>&nbsp; Download Expression Profiles CSV')),
+              downloadButton("download_dict_pathways",
+                             HTML('<span class="glyphicon glyphicon-download-alt"></span>&nbsp; Download Pathway Scores CSV')))
         ),
         div(class = "out-card",
           div(class = "sec-head",
-              HTML('<span class="glyphicon glyphicon-th"></span>&nbsp; Dictionary Matrix Preview')),
+              HTML('<span class="glyphicon glyphicon-th"></span>&nbsp; Expression Profiles Preview (genes x features)')),
           div(style = "overflow-x:auto;", tableOutput("dict_preview"))
         ),
         div(class = "out-card",
           div(class = "sec-head",
-              HTML('<span class="glyphicon glyphicon-stats"></span>&nbsp; Dictionary States')),
-          verbatimTextOutput("dict_states")
+              HTML('<span class="glyphicon glyphicon-stats"></span>&nbsp; Pathway Scores')),
+          div(style = "overflow-x:auto;", tableOutput("dict_pathways"))
         ),
         div(class = "out-card",
           div(class = "sec-head",
-              HTML('<span class="glyphicon glyphicon-picture"></span>&nbsp; Generated Plots (GSEA and Pathways)')),
+              HTML('<span class="glyphicon glyphicon-picture"></span>&nbsp; Generated Plots (Pathways)')),
           uiOutput("dict_plots_ui")
         )
       )
@@ -946,6 +952,7 @@ server <- function(input, output, session) {
     }
 
     state$analysis <- res
+    state$analysis_input <- deconv_mat # raw deconvolution, for compute_expression_profiles()
     mat <- res[["Deconvolution matrix"]]
     state$analysis_msg <- paste(
       "Done.",
@@ -1014,30 +1021,31 @@ server <- function(input, output, session) {
     }
   )
 
-  # ── Dictionary & Pathways ──────────────────────────────────────────────────
+  # ── Expression profiles & Pathways ─────────────────────────────────────────
   state$dictionary_msg <- "No run yet."
   state$dictionary    <- NULL
+  state$dict_pathways <- NULL
 
   current_dict_deconv <- reactive({
-    src <- input$dict_deconv_source
-
-    if (identical(src, "From Analysis tab")) {
+    if (identical(input$dict_deconv_source, "From Analysis tab")) {
       req(state$analysis)
       return(state$analysis)
     }
-
     req(input$dict_deconv_file)
-    # Try to read as RDS (from Analysis tab) or CSV (fallback)
-    tryCatch({
-      readRDS(input$dict_deconv_file$datapath)
-    }, error = function(e) {
-      # Fallback to CSV - user must have manually saved the data
-      list(
-        "Deconvolution matrix" = read_expression_table(input$dict_deconv_file$datapath),
-        "Deconvolution subgroups per cell types" = list(),
-        "Deconvolution subgroups composition" = list()
-      )
-    })
+    readRDS(input$dict_deconv_file$datapath)
+  })
+
+  current_dict_raw <- reactive({
+    src <- input$dict_raw_source
+    if (identical(src, "Analysis tab input")) {
+      req(state$analysis_input)
+      return(as.data.frame(state$analysis_input))
+    }
+    if (identical(src, "Example deconv_bulk")) {
+      return(as.data.frame(multideconv::deconv_bulk))
+    }
+    req(input$dict_raw_file)
+    as.data.frame(read_expression_table(input$dict_raw_file$datapath))
   })
 
   current_dict_counts <- reactive({
@@ -1067,7 +1075,9 @@ server <- function(input, output, session) {
 
   observeEvent(input$run_dict, {
     subgroups <- current_dict_deconv()
+    raw       <- current_dict_raw()
     expr      <- current_dict_counts()
+    cells_extra <- parse_extra_cells(input$cells_extra)
     prev_files <- if (dir.exists(results_dir)) {
       list.files(results_dir, full.names = TRUE)
     } else {
@@ -1075,30 +1085,45 @@ server <- function(input, output, session) {
     }
 
     state$dictionary_plot_files <- character(0)
+    state$dict_pathways <- NULL
+    state$dictionary_msg <- "Computing expression profiles..."
 
-    state$dictionary_msg <- "Preparing subgroup pathway analysis..."
+    profiles <- tryCatch({
+      p <- multideconv::compute_expression_profiles(expression = expr, deconvolution = raw,
+                                                    subgroups = subgroups, cells_extra = cells_extra)
+      if (!identical(input$dict_cell_type, "All")) {
+        p <- multideconv::extract_cell_type(p, cell_type = input$dict_cell_type, cells_extra = cells_extra)
+      }
+      p
+    }, error = function(e) e)
 
-    dict_res <- subgroups
+    if (inherits(profiles, "error")) {
+      state$dictionary_msg <- paste("Error:", conditionMessage(profiles))
+      showNotification(state$dictionary_msg, type = "error", duration = 8)
+      return()
+    }
+    if (ncol(profiles) == 0) {
+      state$dictionary_msg <- paste("No feature of", input$dict_cell_type, "in the subgroups.")
+      showNotification(state$dictionary_msg, type = "warning", duration = 8)
+      return()
+    }
 
-    state$dictionary <- dict_res
-    state$dictionary_msg <- paste(
-      "Subgroup analysis completed.",
-      "Features:", ncol(dict_res[["Deconvolution matrix"]])
-    )
-    showNotification("Subgroup analysis computed.", type = "message")
+    state$dictionary <- profiles
+    state$dictionary_msg <- paste("Expression profiles computed.",
+                                  "Genes:", nrow(profiles), "Features:", ncol(profiles))
+    showNotification("Expression profiles computed.", type = "message")
 
-    # Optional: Run pathway analysis
+    # Optional: pathway activities of the profiles (PROGENy, decoupleR ULM)
     if (isTRUE(input$run_pathways)) {
-      state$dictionary_msg <- paste(state$dictionary_msg, "\nRunning pathway analysis...")
+      state$dictionary_msg <- paste(state$dictionary_msg, "\nScoring pathways...")
 
       path_res <- tryCatch({
-        multideconv::compute.subgroup.pathways(
-          subgroups   = dict_res,
-          counts_norm = expr,
-          file_name   = input$dict_file_name,
-          height      = as.numeric(input$pathway_height),
-          width       = as.numeric(input$pathway_width),
-          pval        = as.numeric(input$pathway_pval)
+        multideconv::compute_profile_pathways(
+          profiles  = profiles,
+          pval      = as.numeric(input$pathway_pval),
+          file_name = input$dict_file_name,
+          height    = as.numeric(input$pathway_height),
+          width     = as.numeric(input$pathway_width)
         )
       }, error = function(e) e)
 
@@ -1108,7 +1133,8 @@ server <- function(input, output, session) {
         showNotification(paste("Pathway error:", conditionMessage(path_res)),
                         type = "warning", duration = 8)
       } else {
-        state$dictionary_msg <- paste(state$dictionary_msg, "Pathway plots generated.")
+        state$dict_pathways <- as.data.frame(path_res)
+        state$dictionary_msg <- paste(state$dictionary_msg, "Pathway scores computed.")
         showNotification("Pathway analysis completed.", type = "message")
       }
     }
@@ -1132,29 +1158,26 @@ server <- function(input, output, session) {
 
   output$dict_preview <- renderTable({
     req(state$dictionary)
-    mat <- as.data.frame(state$dictionary[["Deconvolution matrix"]])
+    mat <- as.data.frame(state$dictionary, check.names = FALSE)
     head(mat[, seq_len(min(8, ncol(mat))), drop = FALSE], 10)
   }, rownames = TRUE)
 
-  output$dict_states <- renderText({
-    req(state$dictionary)
-    states <- state$dictionary[["States"]]
-    if (is.null(states)) {
-      return("No pathway states available.")
-    }
-    paste(
-      "Pathway states detected:",
-      "\n",
-      paste(names(states), ":", sapply(states, length), "pathways each", collapse = "\n")
-    )
-  })
+  output$dict_pathways <- renderTable({
+    req(state$dict_pathways)
+    pw <- state$dict_pathways
+    pw <- pw[order(pw$p_adj), , drop = FALSE][seq_len(min(20, nrow(pw))), , drop = FALSE]
+    pw$Score <- round(pw$Score, 3)
+    pw$p_value <- formatC(pw$p_value, format = "e", digits = 2)
+    pw$p_adj <- formatC(pw$p_adj, format = "e", digits = 2)
+    pw
+  }, rownames = FALSE)
 
   output$dict_plots_ui <- renderUI({
     files <- state$dictionary_plot_files
     if (!length(files)) {
       return(tags$p(
         style = "margin: 0; color: #5f7d8a;",
-        "No generated plot files detected yet. Run Dictionary with GSEA plots and/or pathway analysis enabled."
+        "No generated plot files detected yet. Compute the expression profiles with pathway scoring enabled."
       ))
     }
 
@@ -1235,11 +1258,21 @@ server <- function(input, output, session) {
 
   output$download_dict_matrix <- downloadHandler(
     filename = function() {
-      paste0("dictionary_matrix_", format(Sys.time(), "%Y%m%d_%H%M%S"), ".csv")
+      paste0("expression_profiles_", format(Sys.time(), "%Y%m%d_%H%M%S"), ".csv")
     },
     content = function(file) {
       req(state$dictionary)
-      utils::write.csv(state$dictionary[["Deconvolution matrix"]], file = file, row.names = TRUE)
+      utils::write.csv(state$dictionary, file = file, row.names = TRUE)
+    }
+  )
+
+  output$download_dict_pathways <- downloadHandler(
+    filename = function() {
+      paste0("profile_pathways_", format(Sys.time(), "%Y%m%d_%H%M%S"), ".csv")
+    },
+    content = function(file) {
+      req(state$dict_pathways)
+      utils::write.csv(state$dict_pathways, file = file, row.names = FALSE)
     }
   )
 

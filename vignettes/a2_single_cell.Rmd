@@ -1,8 +1,8 @@
 ---
-title: "Single-cell deconvolution"
+title: "scRNA-seq deconvolution"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Single-cell deconvolution}
+  %\VignetteIndexEntry{scRNA-seq deconvolution}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 bibliography: references.bib
@@ -113,3 +113,5 @@ deconv_sc = compute.deconvolution(raw.counts = bulk,
                                   return = TRUE,
                                   file_name = "Tutorial")
 ```
+
+The same single-cell data can also be used to build pseudo-bulk profiles and new cell type signatures, and to benchmark the signatures against known cell proportions: see the [Cell types signatures](a5_signatures.html) article.
