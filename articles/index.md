@@ -2,13 +2,17 @@
 
 ### Tutorial
 
-- [Deconvolution with default
-  methods](https://verapancaldilab.github.io/multideconv/articles/a1_deconvolution.md):
+- [Cell-type
+  deconvolution](https://verapancaldilab.github.io/multideconv/articles/a1_deconvolution.md):
+- [scRNA-seq
+  deconvolution](https://verapancaldilab.github.io/multideconv/articles/a2_single_cell.md):
 - [Cell type subgroup
-  analysis](https://verapancaldilab.github.io/multideconv/articles/a2_subgroups.md):
-- [Single-cell
-  deconvolution](https://verapancaldilab.github.io/multideconv/articles/a3_single_cell.md):
-- [Pseudo-bulk profiles and
-  benchmarking](https://verapancaldilab.github.io/multideconv/articles/a4_benchmark.md):
+  analysis](https://verapancaldilab.github.io/multideconv/articles/a3_subgroups.md):
+- [Cell type expression
+  profiles](https://verapancaldilab.github.io/multideconv/articles/a4_expression_profiles.md):
+- [Cell types
+  signatures](https://verapancaldilab.github.io/multideconv/articles/a5_signatures.md):
+- [Handling batch
+  effects](https://verapancaldilab.github.io/multideconv/articles/a6_batch_effects.md):
 - [Machine learning
-  workflows](https://verapancaldilab.github.io/multideconv/articles/a5_machine_learning.md):
+  workflows](https://verapancaldilab.github.io/multideconv/articles/a7_machine_learning.md):

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Deconvolution with default methods • multideconv</title>
+<title>Cell-type deconvolution • multideconv</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -14,7 +14,7 @@
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Deconvolution with default methods">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Cell-type deconvolution">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -37,11 +37,13 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/a1_deconvolution.html">Deconvolution with default methods</a></li>
-    <li><a class="dropdown-item" href="../articles/a2_subgroups.html">Cell type subgroup analysis</a></li>
-    <li><a class="dropdown-item" href="../articles/a3_single_cell.html">Single-cell deconvolution</a></li>
-    <li><a class="dropdown-item" href="../articles/a4_benchmark.html">Pseudo-bulk profiles and benchmarking</a></li>
-    <li><a class="dropdown-item" href="../articles/a5_machine_learning.html">Machine learning workflows</a></li>
+<li><a class="dropdown-item" href="../articles/a1_deconvolution.html">Cell-type deconvolution</a></li>
+    <li><a class="dropdown-item" href="../articles/a2_single_cell.html">scRNA-seq deconvolution</a></li>
+    <li><a class="dropdown-item" href="../articles/a3_subgroups.html">Cell type subgroup analysis</a></li>
+    <li><a class="dropdown-item" href="../articles/a4_expression_profiles.html">Cell type expression profiles</a></li>
+    <li><a class="dropdown-item" href="../articles/a5_signatures.html">Cell types signatures</a></li>
+    <li><a class="dropdown-item" href="../articles/a6_batch_effects.html">Handling batch effects</a></li>
+    <li><a class="dropdown-item" href="../articles/a7_machine_learning.html">Machine learning workflows</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -64,7 +66,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Deconvolution with default methods</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Cell-type deconvolution</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/VeraPancaldiLab/multideconv/blob/main/vignettes/a1_deconvolution.Rmd" class="external-link"><code>vignettes/a1_deconvolution.Rmd</code></a></small>
@@ -122,11 +124,11 @@ number of workers based on your system’s resources:</p>
 <span>                               doParallel <span class="op">=</span> <span class="cn">TRUE</span>, </span>
 <span>                               workers <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
 <p>Once deconvolution is complete, pass the result to
-<code><a href="../reference/compute.deconvolution.analysis.html">compute.deconvolution.analysis()</a></code> to reduce redundancy,
-group correlated features into subgroups, and (optionally) correct for
-batch/cohort effects — see the <a href="a2_subgroups.html">Cell type
-subgroup analysis</a> article for a full walkthrough including the
-<code>batch</code> parameter.</p>
+<code><a href="../reference/compute.deconvolution.analysis.html">compute.deconvolution.analysis()</a></code> to reduce redundancy and
+group correlated features into subgroups: see the <a href="a3_subgroups.html">Cell type subgroup analysis</a> article. If
+your samples come from several cohorts or batches, see <a href="a6_batch_effects.html">Handling batch effects</a>. If you have
+single-cell data of the same tissue, see <a href="a2_single_cell.html">scRNA-seq deconvolution</a> for the
+second-generation methods, which use it as a reference.</p>
 </div>
 <div class="section level2">
 <h2 id="cell-type-signatures">

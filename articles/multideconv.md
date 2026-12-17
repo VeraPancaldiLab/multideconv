@@ -51,16 +51,49 @@ installed from Bioconductor’s GitHub mirror.
 Step-by-step tutorials are available in the **Articles** section of the
 navigation bar:
 
-- **Deconvolution with default methods** — run first-generation
-  deconvolution and access built-in signatures
-- **Cell type subgroup analysis** — derive cell-type subgroups and build
-  a deconvolution dictionary
-- **Single-cell deconvolution** — construct metacells and apply
-  second-generation methods
-- **Pseudo-bulk profiles and benchmarking** — create pseudo-bulk data,
-  generate custom signatures, and benchmark performance
-- **Machine learning workflows** — use subgroup features in
-  cross-validated ML models
+1.  **[Cell-type
+    deconvolution](https://verapancaldilab.github.io/multideconv/articles/a1_deconvolution.md)**
+    — run first-generation deconvolution methods and access the built-in
+    signatures
+    ([`compute.deconvolution()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.md))
+2.  **[scRNA-seq
+    deconvolution](https://verapancaldilab.github.io/multideconv/articles/a2_single_cell.md)**
+    — build metacells and run second-generation methods with a
+    single-cell reference
+    ([`create_metacells()`](https://verapancaldilab.github.io/multideconv/reference/create_metacells.md),
+    `compute.deconvolution(sc_deconv = TRUE)`)
+3.  **[Cell type subgroup
+    analysis](https://verapancaldilab.github.io/multideconv/articles/a3_subgroups.md)**
+    — cell type nomenclature, cell type subgroups, extracting a cell
+    type, aggregating cell types into groups and replicating the
+    subgroups in a new cohort
+    ([`get_cell_type_nomenclature()`](https://verapancaldilab.github.io/multideconv/reference/get_cell_type_nomenclature.md),
+    [`standardize_celltype_colnames()`](https://verapancaldilab.github.io/multideconv/reference/standardize_celltype_colnames.md),
+    [`compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.md),
+    [`extract_cell_type()`](https://verapancaldilab.github.io/multideconv/reference/extract_cell_type.md),
+    [`aggregate_cell_groups()`](https://verapancaldilab.github.io/multideconv/reference/aggregate_cell_groups.md),
+    [`replicate_deconvolution_subgroups()`](https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.md))
+4.  **[Cell type expression
+    profiles](https://verapancaldilab.github.io/multideconv/articles/a4_expression_profiles.md)**
+    — gene expression profile of each deconvolution feature and its
+    pathway activities
+    ([`compute_expression_profiles()`](https://verapancaldilab.github.io/multideconv/reference/compute_expression_profiles.md),
+    [`compute_profile_pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute_profile_pathways.md))
+5.  **[Cell types
+    signatures](https://verapancaldilab.github.io/multideconv/articles/a5_signatures.md)**
+    — pseudo-bulk profiles, new signatures from single-cell data and
+    benchmarking against known proportions
+    ([`create_sc_pseudobulk()`](https://verapancaldilab.github.io/multideconv/reference/create_sc_pseudobulk.md),
+    [`create_sc_signatures()`](https://verapancaldilab.github.io/multideconv/reference/create_sc_signatures.md),
+    [`compute.benchmark()`](https://verapancaldilab.github.io/multideconv/reference/compute.benchmark.md))
+6.  **[Handling batch
+    effects](https://verapancaldilab.github.io/multideconv/articles/a6_batch_effects.md)**
+    — cell type subgroups across several cohorts
+    (`compute.deconvolution.analysis(batch = )`)
+7.  **[Machine learning
+    workflows](https://verapancaldilab.github.io/multideconv/articles/a7_machine_learning.md)**
+    — leakage-free classification and survival models on the subgroups
+    with `pipeML` (`pipeML::prepare_multideconv_folds()`)
 
 ## Citation
 

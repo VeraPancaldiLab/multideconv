@@ -37,11 +37,13 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/a1_deconvolution.html">Deconvolution with default methods</a></li>
-    <li><a class="dropdown-item" href="../articles/a2_subgroups.html">Cell type subgroup analysis</a></li>
-    <li><a class="dropdown-item" href="../articles/a3_single_cell.html">Single-cell deconvolution</a></li>
-    <li><a class="dropdown-item" href="../articles/a4_benchmark.html">Pseudo-bulk profiles and benchmarking</a></li>
-    <li><a class="dropdown-item" href="../articles/a5_machine_learning.html">Machine learning workflows</a></li>
+<li><a class="dropdown-item" href="../articles/a1_deconvolution.html">Cell-type deconvolution</a></li>
+    <li><a class="dropdown-item" href="../articles/a2_single_cell.html">scRNA-seq deconvolution</a></li>
+    <li><a class="dropdown-item" href="../articles/a3_subgroups.html">Cell type subgroup analysis</a></li>
+    <li><a class="dropdown-item" href="../articles/a4_expression_profiles.html">Cell type expression profiles</a></li>
+    <li><a class="dropdown-item" href="../articles/a5_signatures.html">Cell types signatures</a></li>
+    <li><a class="dropdown-item" href="../articles/a6_batch_effects.html">Handling batch effects</a></li>
+    <li><a class="dropdown-item" href="../articles/a7_machine_learning.html">Machine learning workflows</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -108,24 +110,50 @@ installed from Bioconductor’s GitHub mirror.</p>
 </h2>
 <p>Step-by-step tutorials are available in the <strong>Articles</strong>
 section of the navigation bar:</p>
-<ul>
+<ol style="list-style-type: decimal">
 <li>
-<strong>Deconvolution with default methods</strong> — run
-first-generation deconvolution and access built-in signatures</li>
+<strong><a href="a1_deconvolution.html">Cell-type
+deconvolution</a></strong> — run first-generation deconvolution methods
+and access the built-in signatures
+(<code><a href="../reference/compute.deconvolution.html">compute.deconvolution()</a></code>)</li>
 <li>
-<strong>Cell type subgroup analysis</strong> — derive cell-type
-subgroups and build a deconvolution dictionary</li>
+<strong><a href="a2_single_cell.html">scRNA-seq
+deconvolution</a></strong> — build metacells and run second-generation
+methods with a single-cell reference (<code><a href="../reference/create_metacells.html">create_metacells()</a></code>,
+<code>compute.deconvolution(sc_deconv = TRUE)</code>)</li>
 <li>
-<strong>Single-cell deconvolution</strong> — construct metacells and
-apply second-generation methods</li>
+<strong><a href="a3_subgroups.html">Cell type subgroup
+analysis</a></strong> — cell type nomenclature, cell type subgroups,
+extracting a cell type, aggregating cell types into groups and
+replicating the subgroups in a new cohort
+(<code><a href="../reference/get_cell_type_nomenclature.html">get_cell_type_nomenclature()</a></code>,
+<code><a href="../reference/standardize_celltype_colnames.html">standardize_celltype_colnames()</a></code>,
+<code><a href="../reference/compute.deconvolution.analysis.html">compute.deconvolution.analysis()</a></code>,
+<code><a href="../reference/extract_cell_type.html">extract_cell_type()</a></code>, <code><a href="../reference/aggregate_cell_groups.html">aggregate_cell_groups()</a></code>,
+<code><a href="../reference/replicate_deconvolution_subgroups.html">replicate_deconvolution_subgroups()</a></code>)</li>
 <li>
-<strong>Pseudo-bulk profiles and benchmarking</strong> — create
-pseudo-bulk data, generate custom signatures, and benchmark
-performance</li>
+<strong><a href="a4_expression_profiles.html">Cell type expression
+profiles</a></strong> — gene expression profile of each deconvolution
+feature and its pathway activities
+(<code><a href="../reference/compute_expression_profiles.html">compute_expression_profiles()</a></code>,
+<code><a href="../reference/compute_profile_pathways.html">compute_profile_pathways()</a></code>)</li>
 <li>
-<strong>Machine learning workflows</strong> — use subgroup features
-in cross-validated ML models</li>
-</ul>
+<strong><a href="a5_signatures.html">Cell types
+signatures</a></strong> — pseudo-bulk profiles, new signatures from
+single-cell data and benchmarking against known proportions
+(<code><a href="../reference/create_sc_pseudobulk.html">create_sc_pseudobulk()</a></code>,
+<code><a href="../reference/create_sc_signatures.html">create_sc_signatures()</a></code>,
+<code><a href="../reference/compute.benchmark.html">compute.benchmark()</a></code>)</li>
+<li>
+<strong><a href="a6_batch_effects.html">Handling batch
+effects</a></strong> — cell type subgroups across several cohorts
+(<code>compute.deconvolution.analysis(batch = )</code>)</li>
+<li>
+<strong><a href="a7_machine_learning.html">Machine learning
+workflows</a></strong> — leakage-free classification and survival models
+on the subgroups with <code>pipeML</code>
+(<code>pipeML::prepare_multideconv_folds()</code>)</li>
+</ol>
 </div>
 <div class="section level2">
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>

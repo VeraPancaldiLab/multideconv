@@ -40,11 +40,13 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="articles/a1_deconvolution.html">Deconvolution with default methods</a></li>
-    <li><a class="dropdown-item" href="articles/a2_subgroups.html">Cell type subgroup analysis</a></li>
-    <li><a class="dropdown-item" href="articles/a3_single_cell.html">Single-cell deconvolution</a></li>
-    <li><a class="dropdown-item" href="articles/a4_benchmark.html">Pseudo-bulk profiles and benchmarking</a></li>
-    <li><a class="dropdown-item" href="articles/a5_machine_learning.html">Machine learning workflows</a></li>
+<li><a class="dropdown-item" href="articles/a1_deconvolution.html">Cell-type deconvolution</a></li>
+    <li><a class="dropdown-item" href="articles/a2_single_cell.html">scRNA-seq deconvolution</a></li>
+    <li><a class="dropdown-item" href="articles/a3_subgroups.html">Cell type subgroup analysis</a></li>
+    <li><a class="dropdown-item" href="articles/a4_expression_profiles.html">Cell type expression profiles</a></li>
+    <li><a class="dropdown-item" href="articles/a5_signatures.html">Cell types signatures</a></li>
+    <li><a class="dropdown-item" href="articles/a6_batch_effects.html">Handling batch effects</a></li>
+    <li><a class="dropdown-item" href="articles/a7_machine_learning.html">Machine learning workflows</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
@@ -97,6 +99,27 @@
 <p>DeconRNASeq was removed from Bioconductor (release 3.22), so it is installed from Bioconductor’s GitHub mirror.</p>
 </div>
 <div class="section level2">
+<h2 id="tutorials">Tutorials<a class="anchor" aria-label="anchor" href="#tutorials"></a>
+</h2>
+<p>Step-by-step articles are available on the <a href="https://VeraPancaldiLab.github.io/multideconv/articles/multideconv.html" class="external-link">package website</a>:</p>
+<ol style="list-style-type: decimal">
+<li>
+<a href="https://VeraPancaldiLab.github.io/multideconv/articles/a1_deconvolution.html" class="external-link">Cell-type deconvolution</a>: first-generation methods and the built-in signatures (<code><a href="reference/compute.deconvolution.html">compute.deconvolution()</a></code>).</li>
+<li>
+<a href="https://VeraPancaldiLab.github.io/multideconv/articles/a2_single_cell.html" class="external-link">scRNA-seq deconvolution</a>: metacells and second-generation methods with a single-cell reference (<code><a href="reference/create_metacells.html">create_metacells()</a></code>, <code>compute.deconvolution(sc_deconv = TRUE)</code>).</li>
+<li>
+<a href="https://VeraPancaldiLab.github.io/multideconv/articles/a3_subgroups.html" class="external-link">Cell type subgroup analysis</a>: cell type nomenclature, subgroups, extracting a cell type, aggregating cell types into groups and replicating the subgroups in a new cohort (<code><a href="reference/get_cell_type_nomenclature.html">get_cell_type_nomenclature()</a></code>, <code><a href="reference/standardize_celltype_colnames.html">standardize_celltype_colnames()</a></code>, <code><a href="reference/compute.deconvolution.analysis.html">compute.deconvolution.analysis()</a></code>, <code><a href="reference/extract_cell_type.html">extract_cell_type()</a></code>, <code><a href="reference/aggregate_cell_groups.html">aggregate_cell_groups()</a></code>, <code><a href="reference/replicate_deconvolution_subgroups.html">replicate_deconvolution_subgroups()</a></code>).</li>
+<li>
+<a href="https://VeraPancaldiLab.github.io/multideconv/articles/a4_expression_profiles.html" class="external-link">Cell type expression profiles</a>: gene expression profile of each deconvolution feature and its pathway activities (<code><a href="reference/compute_expression_profiles.html">compute_expression_profiles()</a></code>, <code><a href="reference/compute_profile_pathways.html">compute_profile_pathways()</a></code>).</li>
+<li>
+<a href="https://VeraPancaldiLab.github.io/multideconv/articles/a5_signatures.html" class="external-link">Cell types signatures</a>: pseudo-bulk profiles, new signatures from single-cell data and benchmarking (<code><a href="reference/create_sc_pseudobulk.html">create_sc_pseudobulk()</a></code>, <code><a href="reference/create_sc_signatures.html">create_sc_signatures()</a></code>, <code><a href="reference/compute.benchmark.html">compute.benchmark()</a></code>).</li>
+<li>
+<a href="https://VeraPancaldiLab.github.io/multideconv/articles/a6_batch_effects.html" class="external-link">Handling batch effects</a>: subgroups across several cohorts (<code>compute.deconvolution.analysis(batch = )</code>).</li>
+<li>
+<a href="https://VeraPancaldiLab.github.io/multideconv/articles/a7_machine_learning.html" class="external-link">Machine learning workflows</a>: leakage-free classification and survival models on the subgroups with <a href="https://github.com/VeraPancaldiLab/pipeML" class="external-link">pipeML</a>, whose <code>prepare_multideconv_folds()</code> learns the subgroups inside each cross-validation fold.</li>
+</ol>
+</div>
+<div class="section level2">
 <h2 id="general-usage">General usage<a class="anchor" aria-label="anchor" href="#general-usage"></a>
 </h2>
 <p>These are basic examples which shows you how to use <code>multideconv</code> for different tasks. For a detailed tutorial, see <a href="https://VeraPancaldiLab.github.io/multideconv/articles/multideconv.html" class="external-link">Get started</a></p>
@@ -130,7 +153,7 @@
 <div class="section level2">
 <h2 id="shiny-app">Shiny app<a class="anchor" aria-label="anchor" href="#shiny-app"></a>
 </h2>
-<p><code>multideconv</code> includes an interactive Shiny app with four tabs: <strong>Welcome</strong>, <strong>Deconvolution</strong>, <strong>Analysis</strong>, and <strong>Benchmark</strong>.</p>
+<p><code>multideconv</code> includes an interactive Shiny app with five tabs: <strong>Welcome</strong>, <strong>Deconvolution</strong>, <strong>Analysis</strong>, <strong>Profiles &amp; Pathways</strong> (expression profiles of the cell type features and their PROGENy pathway activities) and <strong>Benchmark</strong>.</p>
 <div class="section level3">
 <h3 id="for-non-coding-users-recommended">For non-coding users (recommended)<a class="anchor" aria-label="anchor" href="#for-non-coding-users-recommended"></a>
 </h3>
@@ -163,8 +186,8 @@
 <p><code>multideconv</code> works based on established cell naming conventions to simplify analysis and processing. Thus, if you would like to use your own deconvolution results or signatures, please make sure to follow these formats. The table below lists all recognized cell type groups and the standardized column name suffix each group is mapped to.</p>
 <table class="table">
 <colgroup>
-<col width="50%">
-<col width="50%">
+<col width="54%">
+<col width="45%">
 </colgroup>
 <thead><tr>
 <th>Cell type group</th>
@@ -363,7 +386,7 @@
 <p>For every method-signature combination with at least two cell types of the group, a new feature <code>&lt;method&gt;_&lt;signature&gt;_&lt;group&gt;</code> with their sum is added, and the function prints which cell types were summed in each combination. The original features are kept, and combinations that already estimate the group are left as they are.</p>
 <p>The result is a deconvolution matrix as any other, but remember two things when you use it afterwards:</p>
 <ul>
-<li>In <code><a href="reference/compute.deconvolution.analysis.html">compute.deconvolution.analysis()</a></code>, <code><a href="reference/compute.benchmark.html">compute.benchmark()</a></code> and <code><a href="reference/prepare_multideconv_folds.html">prepare_multideconv_folds()</a></code>, pass the group names that are not in the nomenclature (here <code>Lymphocytes</code>) via <code>cells_extra</code>, otherwise these groups are discarded.</li>
+<li>In <code><a href="reference/compute.deconvolution.analysis.html">compute.deconvolution.analysis()</a></code>, <code><a href="reference/compute.benchmark.html">compute.benchmark()</a></code> and <code>pipeML::prepare_multideconv_folds()</code>, pass the group names that are not in the nomenclature (here <code>Lymphocytes</code>) via <code>cells_extra</code>, otherwise these groups are discarded.</li>
 <li>Before <code><a href="reference/replicate_deconvolution_subgroups.html">replicate_deconvolution_subgroups()</a></code>, aggregate the same groups in the new cohort, otherwise their features are set to <code>NA</code>.</li>
 </ul>
 </div>

@@ -2,16 +2,30 @@
 
 ## multideconv (development version)
 
-### Deprecated
+### Breaking changes
 
-- [`compute.subgroup.pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute.subgroup.pathways.md)
-  is deprecated (it gives a warning and will be removed in a future
-  version): use
+- `prepare_multideconv_folds()` was removed: fold-aware construction of
+  the deconvolution subgroups is now part of pipeML
+  (`pipeML::prepare_multideconv_folds()`, given to `custom_features` of
+  `pipeML::train_models()`), which gives the same folds, final model and
+  test features. pipeML also computes the subgroups of new samples in
+  `pipeML::compute_prediction()`.
+- `compute.subgroup.pathways()` was removed: use
   [`compute_expression_profiles()`](https://verapancaldilab.github.io/multideconv/reference/compute_expression_profiles.md)
   and
   [`compute_profile_pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute_profile_pathways.md),
   which score the expression profile of each subgroup instead of
-  correlating its abundance with bulk pathway activities.
+  correlating its abundance with bulk pathway activities. The Shiny app
+  uses them too. `WGCNA` is no longer a suggested package.
+
+### Documentation
+
+- The articles were reorganised: Cell-type deconvolution, scRNA-seq
+  deconvolution, Cell type subgroup analysis, Cell type expression
+  profiles (new), Cell types signatures, Handling batch effects (new)
+  and Machine learning workflows (rewritten for the current pipeML API,
+  with ROC/precision-recall, Kaplan-Meier, time-dependent AUC and SHAP
+  plots on the IMvigor210 cohort).
 
 ### New features
 
@@ -76,9 +90,8 @@
 - The pruning step was removed together with
   `removeCorrelatedFeatures()`:
   [`compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.md)
-  and
-  [`prepare_multideconv_folds()`](https://verapancaldilab.github.io/multideconv/reference/prepare_multideconv_folds.md)
-  no longer have the `prune_thr` and `seed` arguments.
+  and `prepare_multideconv_folds()` no longer have the `prune_thr` and
+  `seed` arguments.
 - The output of
   [`compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.md)
   no longer contains “Discarded groups with equal method” (same-method
@@ -89,10 +102,8 @@
   25% least variable features: `var_quantile` was replaced by `cv_thr`
   in
   [`compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.md)
-  and
-  [`prepare_multideconv_folds()`](https://verapancaldilab.github.io/multideconv/reference/prepare_multideconv_folds.md).
-  Rare cell types are no longer removed only because their values are
-  small.
+  and `prepare_multideconv_folds()`. Rare cell types are no longer
+  removed only because their values are small.
 - [`computeCBSX()`](https://verapancaldilab.github.io/multideconv/reference/computeCBSX.md),
   [`computeDWLS()`](https://verapancaldilab.github.io/multideconv/reference/computeDWLS.md)
   and
@@ -126,11 +137,11 @@
   container fails with error code 139.
 - [`compute.deconvolution()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.md)
   skips CIBERSORTx with a warning when no credentials are given.
-- [`compute.subgroup.pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute.subgroup.pathways.md)
-  returns the correlations and p-values per cell type (in addition to
-  the PDFs), has a `corr_type` argument (“pearson” or “spearman”), uses
-  `width`/`height` when given, keeps pathway and feature names unchanged
-  and stops with a clear error when sample names do not match.
+- `compute.subgroup.pathways()` returns the correlations and p-values
+  per cell type (in addition to the PDFs), has a `corr_type` argument
+  (“pearson” or “spearman”), uses `width`/`height` when given, keeps
+  pathway and feature names unchanged and stops with a clear error when
+  sample names do not match.
 - [`create_sc_signatures()`](https://verapancaldilab.github.io/multideconv/reference/create_sc_signatures.md)
   accepts method names in any case (and “CBSX” for “CIBERSORTx”), warns
   about unknown ones, replaces `_` in `name_signature` and reports
@@ -149,10 +160,8 @@
   throughout the analysis and replication.
 - [`replicate_deconvolution_subgroups()`](https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.md),
   [`compute.benchmark()`](https://verapancaldilab.github.io/multideconv/reference/compute.benchmark.md)
-  and
-  [`prepare_multideconv_folds()`](https://verapancaldilab.github.io/multideconv/reference/prepare_multideconv_folds.md)
-  now handle edge cases (single ground-truth cell type, unnamed folds,
-  stale fold files).
+  and `prepare_multideconv_folds()` now handle edge cases (single
+  ground-truth cell type, unnamed folds, stale fold files).
 
 ## multideconv 0.0.1
 

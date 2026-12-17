@@ -3,12 +3,14 @@ pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   a1_deconvolution: a1_deconvolution.html
-  a2_subgroups: a2_subgroups.html
-  a3_single_cell: a3_single_cell.html
-  a4_benchmark: a4_benchmark.html
-  a5_machine_learning: a5_machine_learning.html
+  a2_single_cell: a2_single_cell.html
+  a3_subgroups: a3_subgroups.html
+  a4_expression_profiles: a4_expression_profiles.html
+  a5_signatures: a5_signatures.html
+  a6_batch_effects: a6_batch_effects.html
+  a7_machine_learning: a7_machine_learning.html
   multideconv: multideconv.html
-last_built: 2026-12-08T15:07Z
+last_built: 2026-12-17T17:49Z
 urls:
   reference: https://verapancaldilab.github.io/multideconv/reference
   article: https://verapancaldilab.github.io/multideconv/articles

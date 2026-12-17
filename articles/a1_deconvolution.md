@@ -1,4 +1,4 @@
-# Deconvolution with default methods
+# Cell-type deconvolution
 
 ``` r
 
@@ -63,11 +63,15 @@ deconv = compute.deconvolution(raw.counts = bulk,
 
 Once deconvolution is complete, pass the result to
 [`compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.md)
-to reduce redundancy, group correlated features into subgroups, and
-(optionally) correct for batch/cohort effects — see the [Cell type
-subgroup
-analysis](https://verapancaldilab.github.io/multideconv/articles/a2_subgroups.md)
-article for a full walkthrough including the `batch` parameter.
+to reduce redundancy and group correlated features into subgroups: see
+the [Cell type subgroup
+analysis](https://verapancaldilab.github.io/multideconv/articles/a3_subgroups.md)
+article. If your samples come from several cohorts or batches, see
+[Handling batch
+effects](https://verapancaldilab.github.io/multideconv/articles/a6_batch_effects.md).
+If you have single-cell data of the same tissue, see [scRNA-seq
+deconvolution](https://verapancaldilab.github.io/multideconv/articles/a2_single_cell.md)
+for the second-generation methods, which use it as a reference.
 
 ## **Cell type signatures**
 

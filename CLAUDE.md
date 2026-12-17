@@ -50,23 +50,23 @@ shiny::runApp('inst/shiny', host='127.0.0.1', port=3838)
   function must be added there (sections: Main, Benchmarking, Single
   cell functions, Helpers = exported helpers, Internal = not exported,
   Package Data) or marked `@keywords internal`.
-- Exported functions (15): `compute.deconvolution`,
+- Exported functions (13): `compute.deconvolution`,
   `compute.deconvolution.analysis`, `aggregate_cell_groups`,
   `extract_cell_type`, `compute_expression_profiles`,
   `compute_profile_pathways`, `replicate_deconvolution_subgroups`,
-  `compute.benchmark`, `compute.subgroup.pathways`,
-  `prepare_multideconv_folds`, `create_metacells`,
-  `create_sc_pseudobulk`, `create_sc_signatures`,
-  `get_cell_type_nomenclature`, `standardize_celltype_colnames`. Every
-  other function is tagged `@keywords internal` (`.onLoad` uses
-  `@noRd`); new internal functions must be too. Every `@param` must be
-  documented, otherwise R CMD check warns
+  `compute.benchmark`, `create_metacells`, `create_sc_pseudobulk`,
+  `create_sc_signatures`, `get_cell_type_nomenclature`,
+  `standardize_celltype_colnames`. Every other function is tagged
+  `@keywords internal` (`.onLoad` uses `@noRd`); new internal functions
+  must be too. Every `@param` must be documented, otherwise R CMD check
+  warns
   ([`devtools::check_man()`](https://devtools.r-lib.org/reference/check_man.html)
   catches it quickly).
 - Non-package files at top level must be listed in `.Rbuildignore`
   (CLAUDE.md, Results, Rplots.pdf, launch_app.R, .vscode, .claude,
   pypath_log, omnipathr-log, …). Do not ignore `vignettes/Results/`: the
-  a4 vignette embeds `vignettes/Results/Benchmark.png`.
+  a5 article embeds `vignettes/Results/Benchmark.png` and the a7 article
+  the `ML_*.png` figures.
 
 ## Installation
 
@@ -162,8 +162,9 @@ lines). This is intentional.
     compositions whose members are earlier subgroups (results saved with
     older versions) still work. On the training data it reproduces the
     “Deconvolution matrix” exactly.
-4.  **[`prepare_multideconv_folds()`](https://verapancaldilab.github.io/multideconv/reference/prepare_multideconv_folds.md)**
-    — fold-aware feature construction for pipeML (see below).
+4.  **Machine learning** — fold-aware subgroups are built by **pipeML**
+    (`pipeML::prepare_multideconv_folds()`), not by multideconv (see
+    below).
 5.  **Single-cell workflow** —
     [`create_metacells()`](https://verapancaldilab.github.io/multideconv/reference/create_metacells.md)
     →
@@ -237,19 +238,25 @@ input object. - Metacells are built with
 `max_shared = k` metacells can overlap completely and you get about one
 metacell per cell.
 
-### Cross-validation folds (`prepare_multideconv_folds()` ↔︎ pipeML)
+### Cross-validation folds (pipeML)
 
-- `folds` is a list of **training** row indices
-  (e.g. `caret::createMultiFolds`); the test set is the complement.
-- Fold mode writes `Results/fold_<fold name>.rds` (each with
-  `train_data`, `test_data`, `obs_test`, `rowIndex`, `fold_name`) and
-  returns the folds invisibly. pipeML reads back **every**
-  `Results/fold_*.rds` in alphabetical order and relies on each file’s
-  own `rowIndex`, so stale `fold_*.rds` files are deleted before writing
-  (pipeML’s survival path never deletes them). Unnamed folds are named
-  `Fold1`, `Fold2`, …
-- `bestune` mode returns
-  `list(features_with_target, full_analysis_output, bestune)`.
+`prepare_multideconv_folds()` was **removed from multideconv** (user
+decision): it lives in pipeML
+(`pipeML::prepare_multideconv_folds(cells_extra, corr, corr_type, zero_thr, cv_thr, tunable)`,
+built on `pipeML::fold_features()`), given to `custom_features` of
+`pipeML::train_models()`. It calls
+[`compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.md)
+(fit, `batch` = pipeML’s `batch_var`) and
+[`replicate_deconvolution_subgroups()`](https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.md)
+(project), so these two functions must keep their arguments and output.
+It was checked to give the same folds, final model and test features as
+the old multideconv version. `pipeML::compute_prediction()` takes the
+**raw** deconvolution of test samples and replicates the subgroups
+itself. Do not reintroduce a fold function here; the a7 article
+documents the pipeML workflow.
+
+### Parallel workers
+
 - Workers (`doParallel`) load the **installed** multideconv, not
   `load_all()` code: reinstall (e.g. into a temp library via
   `R CMD INSTALL -l`) before testing parallel code paths.
@@ -277,8 +284,17 @@ metacell per cell.
 - `data/` — sample datasets
 - `tests/testthat/` — test suite (small built-in data, runs in a temp
   dir)
-- `vignettes/` — `multideconv.Rmd` plus articles `a1_deconvolution` →
-  `a5_machine_learning`
+- `vignettes/` — `multideconv.Rmd` plus articles, in this order (titles
+  set by the user): `a1_deconvolution` (Cell-type deconvolution),
+  `a2_single_cell` (scRNA-seq deconvolution), `a3_subgroups` (Cell type
+  subgroup analysis), `a4_expression_profiles` (Cell type expression
+  profiles), `a5_signatures` (Cell types signatures: pseudo-bulk,
+  signatures, benchmark), `a6_batch_effects` (Handling batch effects),
+  `a7_machine_learning` (Machine learning workflows, pipeML). Every
+  exported function must be explained in one of them. The a7 figures
+  (`vignettes/Results/ML_*.png`) were made offline on `deconv_bulk` with
+  the IMvigor210 clinical data (not shipped); its code chunks are
+  `eval = FALSE`.
 
 ### Output files
 
@@ -379,13 +395,13 @@ do not define combinations.
 It is a **standalone, optional step after
 [`compute.deconvolution()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.md)**
 (user decision): it is not called by, and has no argument in,
-[`compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.md),
-[`replicate_deconvolution_subgroups()`](https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.md)
+[`compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.md)
 or
-[`prepare_multideconv_folds()`](https://verapancaldilab.github.io/multideconv/reference/prepare_multideconv_folds.md);
+[`replicate_deconvolution_subgroups()`](https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.md);
 the analysis output stays at 6 elements. Do not wire it into them. Its
 output is used like any deconvolution matrix: new group names go in
-`cells_extra` of the analysis/benchmark/folds, and a new cohort must be
+`cells_extra` of the analysis/benchmark (and of
+`pipeML::prepare_multideconv_folds()`), and a new cohort must be
 aggregated with the same groups before
 [`replicate_deconvolution_subgroups()`](https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.md).
 
@@ -465,12 +481,14 @@ by mean score across profiles, \* for `p_adj < pval`; saved as
 `Results/Profile_pathways_<file_name>.pdf` only with `file_name`; ggplot
 in `attr(result, "plot")`.
 
-[`compute.subgroup.pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute.subgroup.pathways.md)
-is **deprecated** (user decision): it calls
-[`.Deprecated()`](https://rdrr.io/r/base/Deprecated.html) and is listed
-under “Deprecated” in `_pkgdown.yml`. It is still used by the Shiny app
-(`inst/shiny/app.R`), which therefore shows the warning. Do not remove
-it without asking.
+`compute.subgroup.pathways()` was **removed** (with its `WGCNA`
+dependency); there are no deprecated functions in the package or the
+reference index. The Shiny app’s “Profiles & Pathways” tab uses
+[`compute_expression_profiles()`](https://verapancaldilab.github.io/multideconv/reference/compute_expression_profiles.md)
+(raw deconvolution + subgroups from the Analysis tab), optionally
+[`extract_cell_type()`](https://verapancaldilab.github.io/multideconv/reference/extract_cell_type.md),
+then
+[`compute_profile_pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute_profile_pathways.md).
 
 ### Custom Signatures
 
@@ -492,8 +510,8 @@ aggregation (standalone, and its output through the analysis and
 replication), subgroup grouping (every pair in a subgroup \>= `corr`,
 same result for any column order; same-method features are grouped like
 any others), replication (including subgroups built from earlier
-subgroups), benchmark, fold construction and CBSX skipping. Tests use
-the built-in datasets (`deconvolution`, `cells_groundtruth`,
-`raw_counts`) and run in a temporary directory;
+subgroups), benchmark and CBSX skipping. Tests use the built-in datasets
+(`deconvolution`, `cells_groundtruth`, `raw_counts`) and run in a
+temporary directory;
 [`compute.deconvolution()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.md)
 tests are `skip_on_cran()`.

@@ -4,10 +4,12 @@
 <url><loc>https://verapancaldilab.github.io/multideconv/LICENSE-text.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/LICENSE.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/articles/a1_deconvolution.html</loc></url>
-<url><loc>https://verapancaldilab.github.io/multideconv/articles/a2_subgroups.html</loc></url>
-<url><loc>https://verapancaldilab.github.io/multideconv/articles/a3_single_cell.html</loc></url>
-<url><loc>https://verapancaldilab.github.io/multideconv/articles/a4_benchmark.html</loc></url>
-<url><loc>https://verapancaldilab.github.io/multideconv/articles/a5_machine_learning.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/multideconv/articles/a2_single_cell.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/multideconv/articles/a3_subgroups.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/multideconv/articles/a4_expression_profiles.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/multideconv/articles/a5_signatures.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/multideconv/articles/a6_batch_effects.html</loc></url>
+<url><loc>https://verapancaldilab.github.io/multideconv/articles/a7_machine_learning.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/articles/index.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/articles/multideconv.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/authors.html</loc></url>
@@ -21,7 +23,6 @@
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.preprocessing.html</loc></url>
-<url><loc>https://verapancaldilab.github.io/multideconv/reference/compute.subgroup.pathways.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/computeCBSX.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/computeCBSX_parallel.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/computeDWLS.html</loc></url>
@@ -49,7 +50,6 @@
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/metacells_data.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/metacells_metadata.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/multideconv-package.html</loc></url>
-<url><loc>https://verapancaldilab.github.io/multideconv/reference/prepare_multideconv_folds.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/process_group.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/pseudobulk.html</loc></url>
 <url><loc>https://verapancaldilab.github.io/multideconv/reference/raw_counts.html</loc></url>

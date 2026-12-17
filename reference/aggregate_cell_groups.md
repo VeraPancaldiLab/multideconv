@@ -64,11 +64,10 @@ there (the function prints them as a reminder):
   `Lymphocytes`) must be given in `cells_extra` to
   [`compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.md),
   [`compute.benchmark()`](https://verapancaldilab.github.io/multideconv/reference/compute.benchmark.md)
-  and
-  [`prepare_multideconv_folds()`](https://verapancaldilab.github.io/multideconv/reference/prepare_multideconv_folds.md),
-  otherwise these groups are discarded. Listing all the group names in
-  `cells_extra` is always safe: names that are already in the
-  nomenclature (e.g. `Myeloid.cells`) are ignored there.
+  and `pipeML::prepare_multideconv_folds()`, otherwise these groups are
+  discarded. Listing all the group names in `cells_extra` is always
+  safe: names that are already in the nomenclature (e.g.
+  `Myeloid.cells`) are ignored there.
 
 - **New cohorts**: before
   [`replicate_deconvolution_subgroups()`](https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.md),
@@ -210,6 +209,6 @@ deconvolution_groups = aggregate_cell_groups(deconvolution, cell_groups = groups
 #>   DWLS_LM22: skipped (1 member: CD8.cells)
 #> 
 #> To use the aggregated matrix in other functions:
-#>   - compute.deconvolution.analysis(), compute.benchmark(), prepare_multideconv_folds(): add cells_extra = "Lymphocytes", otherwise these groups are discarded
+#>   - compute.deconvolution.analysis(), compute.benchmark(), pipeML::prepare_multideconv_folds(): add cells_extra = "Lymphocytes", otherwise these groups are discarded
 #>   - replicate_deconvolution_subgroups(): aggregate the same groups in the new cohort first, otherwise their features are set to NA
 ```

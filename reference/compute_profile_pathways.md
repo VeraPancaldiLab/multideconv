@@ -101,12 +101,6 @@ pathways of each profile. Profiles are log2(x + 1)-transformed first
 (`log = TRUE`), as expression-based scores are computed on
 log-transformed expression.
 
-This function replaces
-[`compute.subgroup.pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute.subgroup.pathways.md):
-instead of correlating the abundance of each feature across samples with
-bulk pathway activities, it scores the expression profile of the feature
-itself.
-
 ## Examples
 
 ``` r

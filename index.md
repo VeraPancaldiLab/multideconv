@@ -53,6 +53,55 @@ pak::pkg_install(c("bioc/DeconRNASeq", "omnideconv/DWLS"))
 DeconRNASeq was removed from Bioconductor (release 3.22), so it is
 installed from Bioconductor’s GitHub mirror.
 
+## Tutorials
+
+Step-by-step articles are available on the [package
+website](https://VeraPancaldiLab.github.io/multideconv/articles/multideconv.html):
+
+1.  [Cell-type
+    deconvolution](https://VeraPancaldiLab.github.io/multideconv/articles/a1_deconvolution.html):
+    first-generation methods and the built-in signatures
+    ([`compute.deconvolution()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.md)).
+2.  [scRNA-seq
+    deconvolution](https://VeraPancaldiLab.github.io/multideconv/articles/a2_single_cell.html):
+    metacells and second-generation methods with a single-cell reference
+    ([`create_metacells()`](https://verapancaldilab.github.io/multideconv/reference/create_metacells.md),
+    `compute.deconvolution(sc_deconv = TRUE)`).
+3.  [Cell type subgroup
+    analysis](https://VeraPancaldiLab.github.io/multideconv/articles/a3_subgroups.html):
+    cell type nomenclature, subgroups, extracting a cell type,
+    aggregating cell types into groups and replicating the subgroups in
+    a new cohort
+    ([`get_cell_type_nomenclature()`](https://verapancaldilab.github.io/multideconv/reference/get_cell_type_nomenclature.md),
+    [`standardize_celltype_colnames()`](https://verapancaldilab.github.io/multideconv/reference/standardize_celltype_colnames.md),
+    [`compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.md),
+    [`extract_cell_type()`](https://verapancaldilab.github.io/multideconv/reference/extract_cell_type.md),
+    [`aggregate_cell_groups()`](https://verapancaldilab.github.io/multideconv/reference/aggregate_cell_groups.md),
+    [`replicate_deconvolution_subgroups()`](https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.md)).
+4.  [Cell type expression
+    profiles](https://VeraPancaldiLab.github.io/multideconv/articles/a4_expression_profiles.html):
+    gene expression profile of each deconvolution feature and its
+    pathway activities
+    ([`compute_expression_profiles()`](https://verapancaldilab.github.io/multideconv/reference/compute_expression_profiles.md),
+    [`compute_profile_pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute_profile_pathways.md)).
+5.  [Cell types
+    signatures](https://VeraPancaldiLab.github.io/multideconv/articles/a5_signatures.html):
+    pseudo-bulk profiles, new signatures from single-cell data and
+    benchmarking
+    ([`create_sc_pseudobulk()`](https://verapancaldilab.github.io/multideconv/reference/create_sc_pseudobulk.md),
+    [`create_sc_signatures()`](https://verapancaldilab.github.io/multideconv/reference/create_sc_signatures.md),
+    [`compute.benchmark()`](https://verapancaldilab.github.io/multideconv/reference/compute.benchmark.md)).
+6.  [Handling batch
+    effects](https://VeraPancaldiLab.github.io/multideconv/articles/a6_batch_effects.html):
+    subgroups across several cohorts
+    (`compute.deconvolution.analysis(batch = )`).
+7.  [Machine learning
+    workflows](https://VeraPancaldiLab.github.io/multideconv/articles/a7_machine_learning.html):
+    leakage-free classification and survival models on the subgroups
+    with [pipeML](https://github.com/VeraPancaldiLab/pipeML), whose
+    `prepare_multideconv_folds()` learns the subgroups inside each
+    cross-validation fold.
+
 ## General usage
 
 These are basic examples which shows you how to use `multideconv` for
@@ -140,8 +189,10 @@ deconv_sc = compute.deconvolution(raw_counts, normalized = TRUE, methods = chara
 
 ## Shiny app
 
-`multideconv` includes an interactive Shiny app with four tabs:
-**Welcome**, **Deconvolution**, **Analysis**, and **Benchmark**.
+`multideconv` includes an interactive Shiny app with five tabs:
+**Welcome**, **Deconvolution**, **Analysis**, **Profiles & Pathways**
+(expression profiles of the cell type features and their PROGENy pathway
+activities) and **Benchmark**.
 
 ### For non-coding users (recommended)
 
@@ -283,11 +334,9 @@ things when you use it afterwards:
 - In
   [`compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.md),
   [`compute.benchmark()`](https://verapancaldilab.github.io/multideconv/reference/compute.benchmark.md)
-  and
-  [`prepare_multideconv_folds()`](https://verapancaldilab.github.io/multideconv/reference/prepare_multideconv_folds.md),
-  pass the group names that are not in the nomenclature (here
-  `Lymphocytes`) via `cells_extra`, otherwise these groups are
-  discarded.
+  and `pipeML::prepare_multideconv_folds()`, pass the group names that
+  are not in the nomenclature (here `Lymphocytes`) via `cells_extra`,
+  otherwise these groups are discarded.
 - Before
   [`replicate_deconvolution_subgroups()`](https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.md),
   aggregate the same groups in the new cohort, otherwise their features

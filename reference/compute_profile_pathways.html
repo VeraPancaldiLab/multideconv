@@ -20,11 +20,13 @@ univariate linear model (ULM) of decoupleR, by default with the PROGENy pathways
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/multideconv.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/a1_deconvolution.html">Deconvolution with default methods</a></li>
-    <li><a class="dropdown-item" href="../articles/a2_subgroups.html">Cell type subgroup analysis</a></li>
-    <li><a class="dropdown-item" href="../articles/a3_single_cell.html">Single-cell deconvolution</a></li>
-    <li><a class="dropdown-item" href="../articles/a4_benchmark.html">Pseudo-bulk profiles and benchmarking</a></li>
-    <li><a class="dropdown-item" href="../articles/a5_machine_learning.html">Machine learning workflows</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/a1_deconvolution.html">Cell-type deconvolution</a></li>
+    <li><a class="dropdown-item" href="../articles/a2_single_cell.html">scRNA-seq deconvolution</a></li>
+    <li><a class="dropdown-item" href="../articles/a3_subgroups.html">Cell type subgroup analysis</a></li>
+    <li><a class="dropdown-item" href="../articles/a4_expression_profiles.html">Cell type expression profiles</a></li>
+    <li><a class="dropdown-item" href="../articles/a5_signatures.html">Cell types signatures</a></li>
+    <li><a class="dropdown-item" href="../articles/a6_batch_effects.html">Handling batch effects</a></li>
+    <li><a class="dropdown-item" href="../articles/a7_machine_learning.html">Machine learning workflows</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -131,8 +133,6 @@ the pathway's responsive genes (genes outside the pathway weigh 0), and the scor
 (&gt; 0: the profile is higher in the genes that go up with the pathway). P-values are adjusted with
 Benjamini-Hochberg across the pathways of each profile. Profiles are log2(x + 1)-transformed first (<code>log = TRUE</code>),
 as expression-based scores are computed on log-transformed expression.</p>
-<p>This function replaces <code><a href="compute.subgroup.pathways.html">compute.subgroup.pathways()</a></code>: instead of correlating the abundance of each feature
-across samples with bulk pathway activities, it scores the expression profile of the feature itself.</p>
     </div>
 
     <div class="section level2">

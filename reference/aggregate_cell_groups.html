@@ -22,11 +22,13 @@ only summed within the same method-signature combination, and the original featu
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/multideconv.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/a1_deconvolution.html">Deconvolution with default methods</a></li>
-    <li><a class="dropdown-item" href="../articles/a2_subgroups.html">Cell type subgroup analysis</a></li>
-    <li><a class="dropdown-item" href="../articles/a3_single_cell.html">Single-cell deconvolution</a></li>
-    <li><a class="dropdown-item" href="../articles/a4_benchmark.html">Pseudo-bulk profiles and benchmarking</a></li>
-    <li><a class="dropdown-item" href="../articles/a5_machine_learning.html">Machine learning workflows</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/a1_deconvolution.html">Cell-type deconvolution</a></li>
+    <li><a class="dropdown-item" href="../articles/a2_single_cell.html">scRNA-seq deconvolution</a></li>
+    <li><a class="dropdown-item" href="../articles/a3_subgroups.html">Cell type subgroup analysis</a></li>
+    <li><a class="dropdown-item" href="../articles/a4_expression_profiles.html">Cell type expression profiles</a></li>
+    <li><a class="dropdown-item" href="../articles/a5_signatures.html">Cell types signatures</a></li>
+    <li><a class="dropdown-item" href="../articles/a6_batch_effects.html">Handling batch effects</a></li>
+    <li><a class="dropdown-item" href="../articles/a7_machine_learning.html">Machine learning workflows</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -96,7 +98,7 @@ the reminder of how to use the groups in the other functions</p></dd>
     <p>It is an optional step after <code><a href="compute.deconvolution.html">compute.deconvolution()</a></code>: the returned matrix can be used in the other
 functions as any other deconvolution matrix. Two things are needed for the groups to be used there (the
 function prints them as a reminder):</p><ul><li><p><strong><code>cells_extra</code></strong>: group names that are not in the nomenclature (e.g. <code>Lymphocytes</code>) must be given in
-<code>cells_extra</code> to <code><a href="compute.deconvolution.analysis.html">compute.deconvolution.analysis()</a></code>, <code><a href="compute.benchmark.html">compute.benchmark()</a></code> and <code><a href="prepare_multideconv_folds.html">prepare_multideconv_folds()</a></code>,
+<code>cells_extra</code> to <code><a href="compute.deconvolution.analysis.html">compute.deconvolution.analysis()</a></code>, <code><a href="compute.benchmark.html">compute.benchmark()</a></code> and <code>pipeML::prepare_multideconv_folds()</code>,
 otherwise these groups are discarded. Listing all the group names in <code>cells_extra</code> is always safe: names
 that are already in the nomenclature (e.g. <code>Myeloid.cells</code>) are ignored there.</p></li>
 <li><p><strong>New cohorts</strong>: before <code><a href="replicate_deconvolution_subgroups.html">replicate_deconvolution_subgroups()</a></code>, aggregate the same groups in the new
@@ -237,7 +239,7 @@ deconvolution matrix. Otherwise the group features are missing in it and are set
 <span class="r-out co"><span class="r-pr">#&gt;</span>   DWLS_LM22: skipped (1 member: CD8.cells)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> To use the aggregated matrix in other functions:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   - compute.deconvolution.analysis(), compute.benchmark(), prepare_multideconv_folds(): add cells_extra = "Lymphocytes", otherwise these groups are discarded</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   - compute.deconvolution.analysis(), compute.benchmark(), pipeML::prepare_multideconv_folds(): add cells_extra = "Lymphocytes", otherwise these groups are discarded</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   - replicate_deconvolution_subgroups(): aggregate the same groups in the new cohort first, otherwise their features are set to NA</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

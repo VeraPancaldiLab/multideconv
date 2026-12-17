@@ -18,11 +18,13 @@
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/multideconv.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/a1_deconvolution.html">Deconvolution with default methods</a></li>
-    <li><a class="dropdown-item" href="../articles/a2_subgroups.html">Cell type subgroup analysis</a></li>
-    <li><a class="dropdown-item" href="../articles/a3_single_cell.html">Single-cell deconvolution</a></li>
-    <li><a class="dropdown-item" href="../articles/a4_benchmark.html">Pseudo-bulk profiles and benchmarking</a></li>
-    <li><a class="dropdown-item" href="../articles/a5_machine_learning.html">Machine learning workflows</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/a1_deconvolution.html">Cell-type deconvolution</a></li>
+    <li><a class="dropdown-item" href="../articles/a2_single_cell.html">scRNA-seq deconvolution</a></li>
+    <li><a class="dropdown-item" href="../articles/a3_subgroups.html">Cell type subgroup analysis</a></li>
+    <li><a class="dropdown-item" href="../articles/a4_expression_profiles.html">Cell type expression profiles</a></li>
+    <li><a class="dropdown-item" href="../articles/a5_signatures.html">Cell types signatures</a></li>
+    <li><a class="dropdown-item" href="../articles/a6_batch_effects.html">Handling batch effects</a></li>
+    <li><a class="dropdown-item" href="../articles/a7_machine_learning.html">Machine learning workflows</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -43,9 +45,15 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="multideconv-development-version">multideconv (development version)<a class="anchor" aria-label="anchor" href="#multideconv-development-version"></a></h2>
 <div class="section level3">
-<h3 id="deprecated-development-version">Deprecated<a class="anchor" aria-label="anchor" href="#deprecated-development-version"></a></h3>
+<h3 id="breaking-changes-development-version">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-development-version"></a></h3>
 <ul><li>
-<code><a href="../reference/compute.subgroup.pathways.html">compute.subgroup.pathways()</a></code> is deprecated (it gives a warning and will be removed in a future version): use <code><a href="../reference/compute_expression_profiles.html">compute_expression_profiles()</a></code> and <code><a href="../reference/compute_profile_pathways.html">compute_profile_pathways()</a></code>, which score the expression profile of each subgroup instead of correlating its abundance with bulk pathway activities.</li>
+<code>prepare_multideconv_folds()</code> was removed: fold-aware construction of the deconvolution subgroups is now part of pipeML (<code>pipeML::prepare_multideconv_folds()</code>, given to <code>custom_features</code> of <code>pipeML::train_models()</code>), which gives the same folds, final model and test features. pipeML also computes the subgroups of new samples in <code>pipeML::compute_prediction()</code>.</li>
+<li>
+<code>compute.subgroup.pathways()</code> was removed: use <code><a href="../reference/compute_expression_profiles.html">compute_expression_profiles()</a></code> and <code><a href="../reference/compute_profile_pathways.html">compute_profile_pathways()</a></code>, which score the expression profile of each subgroup instead of correlating its abundance with bulk pathway activities. The Shiny app uses them too. <code>WGCNA</code> is no longer a suggested package.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-development-version">Documentation<a class="anchor" aria-label="anchor" href="#documentation-development-version"></a></h3>
+<ul><li>The articles were reorganised: Cell-type deconvolution, scRNA-seq deconvolution, Cell type subgroup analysis, Cell type expression profiles (new), Cell types signatures, Handling batch effects (new) and Machine learning workflows (rewritten for the current pipeML API, with ROC/precision-recall, Kaplan-Meier, time-dependent AUC and SHAP plots on the IMvigor210 cohort).</li>
 </ul></div>
 <div class="section level3">
 <h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
@@ -64,9 +72,9 @@
 <ul><li>
 <code><a href="../reference/compute.deconvolution.analysis.html">compute.deconvolution.analysis()</a></code> now builds cell subgroups with complete-linkage hierarchical clustering of the feature correlations: features form a subgroup only if every pair of them correlates at least <code>corr</code>. Results no longer depend on the order of the columns.</li>
 <li>Subgroups are named <code>&lt;CellType&gt;_Subgroup.&lt;i&gt;</code>: the <code>.Iteration.&lt;k&gt;</code> suffix was removed.</li>
-<li>The pruning step was removed together with <code>removeCorrelatedFeatures()</code>: <code><a href="../reference/compute.deconvolution.analysis.html">compute.deconvolution.analysis()</a></code> and <code><a href="../reference/prepare_multideconv_folds.html">prepare_multideconv_folds()</a></code> no longer have the <code>prune_thr</code> and <code>seed</code> arguments.</li>
+<li>The pruning step was removed together with <code>removeCorrelatedFeatures()</code>: <code><a href="../reference/compute.deconvolution.analysis.html">compute.deconvolution.analysis()</a></code> and <code>prepare_multideconv_folds()</code> no longer have the <code>prune_thr</code> and <code>seed</code> arguments.</li>
 <li>The output of <code><a href="../reference/compute.deconvolution.analysis.html">compute.deconvolution.analysis()</a></code> no longer contains “Discarded groups with equal method” (same-method subgroups are kept) nor “High correlated deconvolution groups (&gt;0.9) per cell type”.</li>
-<li>The low-variance filter now removes features whose coefficient of variation (sd / mean) is below <code>cv_thr</code> (default 0.1) instead of the 25% least variable features: <code>var_quantile</code> was replaced by <code>cv_thr</code> in <code><a href="../reference/compute.deconvolution.analysis.html">compute.deconvolution.analysis()</a></code> and <code><a href="../reference/prepare_multideconv_folds.html">prepare_multideconv_folds()</a></code>. Rare cell types are no longer removed only because their values are small.</li>
+<li>The low-variance filter now removes features whose coefficient of variation (sd / mean) is below <code>cv_thr</code> (default 0.1) instead of the 25% least variable features: <code>var_quantile</code> was replaced by <code>cv_thr</code> in <code><a href="../reference/compute.deconvolution.analysis.html">compute.deconvolution.analysis()</a></code> and <code>prepare_multideconv_folds()</code>. Rare cell types are no longer removed only because their values are small.</li>
 <li>
 <code><a href="../reference/computeCBSX.html">computeCBSX()</a></code>, <code><a href="../reference/computeDWLS.html">computeDWLS()</a></code> and <code><a href="../reference/computeMOMF.html">computeMOMF()</a></code> are no longer exported. Second-generation methods are run with <code>compute.deconvolution(sc_deconv = TRUE)</code>.</li>
 </ul></div>
@@ -84,7 +92,7 @@
 <li>
 <code><a href="../reference/compute.deconvolution.html">compute.deconvolution()</a></code> skips CIBERSORTx with a warning when no credentials are given.</li>
 <li>
-<code><a href="../reference/compute.subgroup.pathways.html">compute.subgroup.pathways()</a></code> returns the correlations and p-values per cell type (in addition to the PDFs), has a <code>corr_type</code> argument (“pearson” or “spearman”), uses <code>width</code>/<code>height</code> when given, keeps pathway and feature names unchanged and stops with a clear error when sample names do not match.</li>
+<code>compute.subgroup.pathways()</code> returns the correlations and p-values per cell type (in addition to the PDFs), has a <code>corr_type</code> argument (“pearson” or “spearman”), uses <code>width</code>/<code>height</code> when given, keeps pathway and feature names unchanged and stops with a clear error when sample names do not match.</li>
 <li>
 <code><a href="../reference/create_sc_signatures.html">create_sc_signatures()</a></code> accepts method names in any case (and “CBSX” for “CIBERSORTx”), warns about unknown ones, replaces <code>_</code> in <code>name_signature</code> and reports overwritten signature files.</li>
 <li>
@@ -95,7 +103,7 @@
 <ul><li>Bisque results were silently dropped from the second-generation deconvolution.</li>
 <li>Feature names with characters such as <code>-</code> are kept unchanged throughout the analysis and replication.</li>
 <li>
-<code><a href="../reference/replicate_deconvolution_subgroups.html">replicate_deconvolution_subgroups()</a></code>, <code><a href="../reference/compute.benchmark.html">compute.benchmark()</a></code> and <code><a href="../reference/prepare_multideconv_folds.html">prepare_multideconv_folds()</a></code> now handle edge cases (single ground-truth cell type, unnamed folds, stale fold files).</li>
+<code><a href="../reference/replicate_deconvolution_subgroups.html">replicate_deconvolution_subgroups()</a></code>, <code><a href="../reference/compute.benchmark.html">compute.benchmark()</a></code> and <code>prepare_multideconv_folds()</code> now handle edge cases (single ground-truth cell type, unnamed folds, stale fold files).</li>
 </ul></div>
 </div>
     <div class="section level2">

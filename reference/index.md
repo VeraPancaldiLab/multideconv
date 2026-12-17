@@ -18,17 +18,6 @@ Public user-facing functions
   : Pathway activities of expression profiles
 - [`replicate_deconvolution_subgroups()`](https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.md)
   : Replicate deconvolution subgroups in a new dataset
-- [`prepare_multideconv_folds()`](https://verapancaldilab.github.io/multideconv/reference/prepare_multideconv_folds.md)
-  : Prepare folds for multideconv cross-validation with processed
-  training and test data
-
-## Deprecated
-
-Functions kept for backwards compatibility, to be removed in a future
-version
-
-- [`compute.subgroup.pathways()`](https://verapancaldilab.github.io/multideconv/reference/compute.subgroup.pathways.md)
-  : Relate Deconvolution Subgroups to Pathway Activities (deprecated)
 
 ## Benchmarking
 
