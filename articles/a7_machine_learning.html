@@ -89,17 +89,17 @@ cross-validation), the test samples help define the features the model
 is trained on. This hidden data leakage, described in <span class="citation">Hurtado and Pancaldi (<a href="#ref-hurtado2026pipeline">2026</a>)</span>, makes the performance
 look better than it is.</p>
 <p>The <a href="https://github.com/VeraPancaldiLab/pipeML" class="external-link">pipeML</a>
-package avoids this with fold-aware features. Its function
-<code>pipeML::prepare_multideconv_folds()</code> computes the subgroups
+package avoids this with fold-aware features for omics analysis. The
+package comes with pre-built functions for facilitating the embedding of
+omics algorithms into the machine learning frameworks. One of these
+functions is <code>pipeML::prepare_multideconv_folds()</code> which is
+specific for <code>multideconv</code> and it computes the subgroups
 inside each cross-validation fold: they are learned on the training
 samples of the fold with <code><a href="../reference/compute.deconvolution.analysis.html">compute.deconvolution.analysis()</a></code>
 and computed for its validation samples with
 <code><a href="../reference/replicate_deconvolution_subgroups.html">replicate_deconvolution_subgroups()</a></code>. The final model uses
 the subgroups learned on all the training samples, and new samples get
 their subgroup scores from these same definitions.</p>
-<p><strong>NOTE:</strong> fold construction is part of
-<code>pipeML</code>, not of <code>multideconv</code>. Install
-<code>pipeML</code> with:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pkg_install.html" class="external-link">pkg_install</a></span><span class="op">(</span><span class="st">"VeraPancaldiLab/pipeML"</span>, dependencies <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <div class="section level4">

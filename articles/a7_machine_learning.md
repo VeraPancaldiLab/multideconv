@@ -13,18 +13,17 @@ hidden data leakage, described in Hurtado and Pancaldi
 than it is.
 
 The [pipeML](https://github.com/VeraPancaldiLab/pipeML) package avoids
-this with fold-aware features. Its function
-`pipeML::prepare_multideconv_folds()` computes the subgroups inside each
-cross-validation fold: they are learned on the training samples of the
-fold with
+this with fold-aware features for omics analysis. The package comes with
+pre-built functions for facilitating the embedding of omics algorithms
+into the machine learning frameworks. One of these functions is
+`pipeML::prepare_multideconv_folds()` which is specific for
+`multideconv` and it computes the subgroups inside each cross-validation
+fold: they are learned on the training samples of the fold with
 [`compute.deconvolution.analysis()`](https://verapancaldilab.github.io/multideconv/reference/compute.deconvolution.analysis.md)
 and computed for its validation samples with
 [`replicate_deconvolution_subgroups()`](https://verapancaldilab.github.io/multideconv/reference/replicate_deconvolution_subgroups.md).
 The final model uses the subgroups learned on all the training samples,
 and new samples get their subgroup scores from these same definitions.
-
-**NOTE:** fold construction is part of `pipeML`, not of `multideconv`.
-Install `pipeML` with:
 
 ``` r
 
