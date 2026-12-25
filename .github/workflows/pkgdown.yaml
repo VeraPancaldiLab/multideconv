@@ -20,6 +20,9 @@ jobs:
       group: pkgdown-${{ github.event_name != 'pull_request' || github.run_id }}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      # pak still maps R 4.6 to Bioconductor 3.23, whose BiocParallel 1.46.0 no longer builds with BH 1.93;
+      # Bioconductor 3.24 (the current release) has BiocParallel 1.48.1. Remove once pak's mapping is updated.
+      R_BIOC_VERSION: "3.24"
     permissions:
       contents: write
     steps:

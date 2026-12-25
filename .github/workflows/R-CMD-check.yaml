@@ -39,6 +39,12 @@ jobs:
           http-user-agent: ${{ matrix.config.http-user-agent }}
           use-public-rspm: true
 
+      # pak still maps R 4.6 to Bioconductor 3.23, whose BiocParallel 1.46.0 no longer builds with BH 1.93;
+      # Bioconductor 3.24 (the current release) has BiocParallel 1.48.1. Remove once pak's mapping is updated.
+      - name: Use the current Bioconductor release
+        if: matrix.config.r == 'release'
+        run: echo "R_BIOC_VERSION=3.24" >> "$GITHUB_ENV"
+
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: any::rcmdcheck
