@@ -399,12 +399,15 @@ standardize_celltype_colnames <- function(mat) {
 
 #' Compute deconvolution preprocessing
 #'
-#' Give consistent names and patterns following the method_signature_cell structure to the deconvolution features
+#' Give consistent names and patterns following the method_signature_cell structure to the deconvolution features.
+#' Cell fractions must be in [0, 1] and sum to 1 within each method-signature combination: both are checked here. A
+#' sample with values outside [0, 1] in a combination (the deconvolution solver failed for it, which can happen while
+#' the sum is still 1) gets all the features of that combination replaced by NA, with a warning listing the samples.
 #'
 #' @param deconv A dataframe with the unprocessed deconvolution features
 #' @param cells_extra A character vector of non-standard cell type names to retain.
 #'
-#' @return A matrix of the preprocessed deconvolution features with fixed and consistent names across the different methods and signatures following the nomenclature specified in multideconv (see Readme)
+#' @return A matrix of the preprocessed deconvolution features with fixed and consistent names across the different methods and signatures following the nomenclature specified in multideconv (see Readme). Samples whose cell fractions were outside [0, 1] are returned as NA in the affected combination; the other multideconv functions skip those NAs
 #' @examples
 #'
 #' data("deconvolution")
@@ -439,19 +442,41 @@ compute.deconvolution.preprocessing = function(deconv, cells_extra = NULL){
   combinations <- unique(gsub(pattern, "", colnames(deconv_standarized)))
 
   error = F
+  discarded = list()
   for(i in combinations){
     idx <- which(startsWith(colnames(deconv_standarized), paste0(i, "_")))
     if(length(idx)>0){
       mat = deconv_standarized[,idx, drop = FALSE] #A matrix of samples as rows and features only with combination[i] as columns
-      sums = round(rowSums(mat), 2)
-      if(all(sums == 1) == F){
-        cat(paste("\n\nTotal sum across samples of combination", i, "is not 1! Remember these are proportions and the total should be 1\n"))
-        cat("Samples which sum with combination", i, "is not 1:\n\n", paste0(names(sums)[sums != 1], collapse = "\n"), "\n")
-        error = T
-      }else{
-        cat(paste("\nTotal sum across samples of combination", i, "is", round(sum(mat[1, ]), 2))) #Print only sum of 1st row
+
+      #Cell fractions outside [0, 1] mean the deconvolution solver failed for that sample: the sum can still be 1, so this is not caught by the check below
+      failed = apply(mat, 1, function(x) any(x < -1e-6 | x > 1 + 1e-6, na.rm = TRUE))
+      if(any(failed)){
+        cat(paste("\n\nCombination", i, "has cell fractions outside [0, 1]! The deconvolution solver failed for these samples and their", length(idx), "features of this combination were replaced by NA\n"))
+        cat("Samples replaced by NA in combination", i, ":\n\n", paste0(rownames(mat)[failed], collapse = "\n"), "\n")
+        deconv_standarized[failed, idx] = NA
+        mat = mat[!failed, , drop = FALSE] #Checked below only on the samples that did not fail
+        discarded[[i]] = rownames(deconv_standarized)[failed]
+      }
+
+      if(nrow(mat) > 0){
+        sums = round(rowSums(mat), 2)
+        if(all(sums == 1) == F){
+          cat(paste("\n\nTotal sum across samples of combination", i, "is not 1! Remember these are proportions and the total should be 1\n"))
+          cat("Samples which sum with combination", i, "is not 1:\n\n", paste0(names(sums)[sums != 1], collapse = "\n"), "\n")
+          error = T
+        }else{
+          cat(paste("\nTotal sum across samples of combination", i, "is", round(sum(mat[1, ]), 2))) #Print only sum of 1st row
+        }
       }
     }
+  }
+
+  if(length(discarded) > 0){
+    warning("\nCell fractions outside [0, 1] were found in ", length(discarded), " method-signature combination(s) and ",
+            length(unique(unlist(discarded))), " sample(s), which means the deconvolution solver failed for them. ",
+            "These values were replaced by NA and are kept as NA in the output (see the samples listed above). ",
+            "The other multideconv functions discard them, but check them before using the matrix elsewhere",
+            call. = FALSE)
   }
 
   if(error){
@@ -565,7 +590,8 @@ compute_subgroups = function(deconvolution, thres_corr, corr_type, file_name, ba
       #Take median expression of subgroups
       for(i in 1:length(subgroup)){ #Create data frame with features subgroupped
         sub = data.frame(data[,colnames(data)%in%subgroup[[i]]], check.names = FALSE) #Map features that are inside each subgroup from input (deconvolution)
-        sub$median = matrixStats::rowMedians(as.matrix(sub), useNames = FALSE) #Compute median of subgroup across patients
+        sub$median = matrixStats::rowMedians(as.matrix(sub), na.rm = TRUE, useNames = FALSE) #Compute median of subgroup across patients, skipping the features set to NA by compute.deconvolution.preprocessing()
+        sub$median[is.nan(sub$median)] = NA #All members NA: unknown, not 0
         data_sub = data.frame(cbind(data_sub, sub$median), check.names = FALSE) #Save median in a new data frame
         colnames(data_sub)[i] = names(subgroup)[i]
         name = colnames(data)[which(!(colnames(data)%in%subgroup[[i]]))]
@@ -617,7 +643,9 @@ corr_subgroups <- function(data, corr_type = "spearman", batch = NULL) {
                           r = numeric(0), p = numeric(0))
     for(i in 1:(length(vec)-1)){
       for(j in (i+1):length(vec)){
-        pc <- ppcor::pcor.test(data[, vec[i]], data[, vec[j]], batch, method = corr_type)
+        ok <- !is.na(data[, vec[i]]) & !is.na(data[, vec[j]]) # Samples set to NA by compute.deconvolution.preprocessing() are dropped from the pair
+        pc <- if(sum(ok) > ncol(batch) + 3) ppcor::pcor.test(data[ok, vec[i]], data[ok, vec[j]], batch[ok, , drop = FALSE], method = corr_type)
+              else list(estimate = NA_real_, p.value = NA_real_) # Too few samples left to correlate
         corr_df <- rbind(corr_df, data.frame(measure1 = vec[i],
                                              measure2 = vec[j],
                                              r = pc$estimate,
@@ -664,7 +692,7 @@ corr_subgroups <- function(data, corr_type = "spearman", batch = NULL) {
 #'
 #' @keywords internal
 remove_low_variance <- function(data, cv_thr = 0.1) {
-  cv <- apply(data, 2, stats::sd) / abs(colMeans(data))
+  cv <- apply(data, 2, stats::sd, na.rm = TRUE) / abs(colMeans(data, na.rm = TRUE)) # na.rm: samples set to NA by compute.deconvolution.preprocessing()
   low_variance <- which(cv < cv_thr | is.nan(cv)) # NaN: constant all-zero feature
 
   data_filt = if (length(low_variance) == 0) data else data[, -low_variance, drop = FALSE]
@@ -2197,7 +2225,8 @@ replicate_deconvolution_subgroups = function(deconv_res, deconvolution_test){
       med = rep(NA_real_, nrow(deconvolution_test)) #No member available: unknown (not 0)
       absent = c(absent, sub_name)
     } else {
-      med = matrixStats::rowMedians(x)
+      med = matrixStats::rowMedians(x, na.rm = TRUE) #na.rm: samples set to NA by compute.deconvolution.preprocessing()
+      med[is.nan(med)] = NA #All members NA: unknown (not 0)
       if(ncol(x) < length(members)) partial = c(partial, sub_name)
     }
 
